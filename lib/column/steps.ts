@@ -104,13 +104,15 @@ export function buildColumnSteps(plan: ColumnPlan, decimal?: DecimalInfo): Colum
 
 const PLACE_NAME = ["一の位", "十の位", "百の位", "千の位"];
 
-export function placeName(index: number): string {
-  return PLACE_NAME[index] ?? `${index + 1}けた目`;
+export function placeName(index: number, decimal?: DecimalInfo): string {
+  // 列は右端から数える。小数点をそろえた後の一の位を 0 として読み替える。
+  const position = index - (decimal?.decimals ?? 0);
+  if (position < 0) return `小数第${-position}位`;
+  return PLACE_NAME[position] ?? `${position + 1}けた目`;
 }
 
-export function columnStepPrompt(plan: ColumnPlan, step: ColumnStep): string {
+export function columnStepPrompt(plan: ColumnPlan, step: ColumnStep, decimal?: DecimalInfo): string {
   const column = plan.columns[step.index];
-  const place = placeName(step.index);
 
   switch (step.kind) {
     case "pad":
@@ -120,6 +122,7 @@ export function columnStepPrompt(plan: ColumnPlan, step: ColumnStep): string {
     case "borrow":
       return `${column.top} から ${column.bottom} は ひけないね。となりの位は いくつに なる？`;
     case "write": {
+      const place = placeName(step.index, decimal);
       if (plan.op === "+") {
         const parts = [column.top, column.bottom, ...(column.carryIn ? [1] : [])];
         return `${place}：${parts.join(" + ")} は いくつ？`;
@@ -169,7 +172,8 @@ function diagnoseWriteSub(plan: ColumnPlan, index: number, typed: number): strin
 export function diagnoseColumnStep(
   plan: ColumnPlan,
   step: ColumnStep,
-  typed: number
+  typed: number,
+  decimal?: DecimalInfo
 ): string | null {
   const column = plan.columns[step.index];
 
@@ -193,8 +197,11 @@ export function diagnoseColumnStep(
       return null;
     }
 
-    case "carry":
-      return `くり上がりの 1 は、${placeName(step.index)} の ひとつ 左（${placeName(step.index + 1)}）の 上に 書くよ`;
+    case "carry": {
+      const from = placeName(step.index, decimal);
+      const to = placeName(step.index + 1, decimal);
+      return `くり上がりの 1 は、${from} の ひとつ 左（${to}）の 上に 書くよ`;
+    }
   }
 }
 

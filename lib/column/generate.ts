@@ -26,7 +26,7 @@ const borrowCount = (plan: ColumnPlan) => plan.columns.filter((c) => c.borrows).
  * 0 のとなりから借りる形（302−158 など）は、借りが2つ左まで連鎖する。
  * 別の難所なので、この単元では出さない。
  */
-const hasCascade = (plan: ColumnPlan) =>
+export const hasCascade = (plan: ColumnPlan) =>
   plan.columns.some((c) => c.borrows && plan.columns[c.index + 1]?.top === 0);
 
 type Stage = {

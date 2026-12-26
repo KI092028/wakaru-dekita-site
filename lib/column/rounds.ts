@@ -1,5 +1,5 @@
 import { buildDecimalProblem, decimalAnswerText, decimalPlan } from "./decimal";
-import { generateColumnProblems } from "./generate";
+import { generateColumnProblems, hasCascade } from "./generate";
 import { buildColumnPlan, type ColumnOp, type ColumnPlan } from "./plan";
 import type { DecimalInfo } from "./steps";
 
@@ -121,7 +121,8 @@ const DECIMAL_STAGES: DecimalStage[] = [
     name: "けた数がちがうひき算",
     op: "−",
     draw: () => drawMixed("−", "b"),
-    test: () => true,
+    // 30 − 4.1 など、0 をまたいで借りる手は整数版と同じく扱わない。
+    test: (p) => !hasCascade(p),
   },
 ];
 

@@ -119,6 +119,7 @@ export function ColumnGame({ mode }: { mode: ColumnMode }) {
     );
   }
 
+  const decimal = problem.decimal;
   const step = steps[stepIndex];
   const digits = input.kind === "number" ? input.digits : "";
 
@@ -155,7 +156,7 @@ export function ColumnGame({ mode }: { mode: ColumnMode }) {
     if (correct) {
       advanceStep();
     } else {
-      setHint(diagnoseColumnStep(plan!, step, value));
+      setHint(diagnoseColumnStep(plan!, step, value, decimal));
       setPhase("wrong");
       setErrors((prev) => ({ ...prev, [step.kind]: prev[step.kind] + 1 }));
       setMistakesInProblem((n) => n + 1);
@@ -202,7 +203,7 @@ export function ColumnGame({ mode }: { mode: ColumnMode }) {
             <StepGuide
               current={step?.kind ?? null}
               op={plan.op}
-              hasDecimal={problem.decimal !== undefined}
+              hasDecimal={decimal !== undefined}
             />
           </div>
         }
@@ -212,7 +213,7 @@ export function ColumnGame({ mode }: { mode: ColumnMode }) {
               <ColumnBoard
                 plan={plan}
                 steps={steps}
-                decimal={problem.decimal}
+                decimal={decimal}
                 stepIndex={stepIndex}
                 input={phase === "wrong" ? wrongValue : digits}
                 wrong={phase === "wrong"}
@@ -253,7 +254,7 @@ export function ColumnGame({ mode }: { mode: ColumnMode }) {
           ) : (
             <>
               <p className="mb-4 text-center text-sm font-medium">
-                {step ? columnStepPrompt(plan, step) : ""}
+                {step ? columnStepPrompt(plan, step, decimal) : ""}
               </p>
               {step?.input === "number" ? (
                 <NumberPad
