@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { FactorsGame } from "@/components/factors/factors-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/multiples-factors", {
   title: "公倍数・公約数 | わかる・できる",
   description:
-    "1〜24の盤に2つのしるしを重ねて、公倍数・公約数を目で見つけます。見つけた数はそのまま通分と約分に使います。登録不要・完全無料。",
-};
+    "倍数は36まで、約数は24までの盤に2つのしるしを重ねて、公倍数・公約数を目で見つけます。見つけた数はそのまま通分と約分に使います。登録不要・完全無料。",
+});
 
 export default function MultiplesFactorsPage() {
   return (

@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { QuizUnit } from "@/lib/quiz/types";
+import { LessonFrame, LessonStage } from "@/components/learn/lesson-frame";
+import { useStepFocus, useLessonKeys } from "@/components/learn/use-lesson-input";
+import ui from "@/components/learn/practice.module.css";
 import { Button } from "@/components/ui/button";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
@@ -55,12 +59,10 @@ const ADVANCE_DELAY_MS = 550;
  */
 type Phase = "answering" | "correct" | "wrong" | "retry";
 
-type Props = {
-  title: string;
-  unit: UnitSlug;
-};
+type Props = { unit: QuizUnit & { slug: UnitSlug } };
 
-export function QuizGame({ title, unit }: Props) {
+export function QuizGame({ unit: lesson }: Props) {
+  const { title, slug: unit } = lesson;
   const showMap = usesProgress(unit);
 
   // localStorage は描画後にしか読めないため、読み込み前は null にしておく
@@ -117,17 +119,50 @@ export function QuizGame({ title, unit }: Props) {
     setHint(null);
   }, [clearAdvanceTimer, progress, unit]);
 
-  if (progress === null || questions.length === 0) {
-    return (
-      <Card className="mx-auto max-w-lg">
-        <CardContent className="py-16 text-center text-muted-foreground">もんだいを準備しています…</CardContent>
-      </Card>
-    );
+  const target = useStepFocus(`${index}/${phase}`);
+  const isFinished = index >= questions.length;
+  function retry() {
+    setInput(emptyInput(question.answer));
+    setPhase("retry");
   }
+  const digit = (key: string) => setInput((current) => appendDigit(current, key));
+  const erase = () => setInput((current) => backspace(current));
+  useLessonKeys((key) => {
+    if (isFinished || phase === "correct") return false;
+    if (phase === "wrong") {
+      if (key !== "Enter") return false;
+      retry();
+    } else if (/^[0-9]$/.test(key)) digit(key);
+    else if (key === "Backspace") erase();
+    else if (key === "Enter") handlePrimary();
+    else if (input.kind === "fraction" && (key === "ArrowUp" || key === "ArrowDown" || key === "/"))
+      handleSelectSlot(key === "ArrowUp" ? "numerator" : "denominator");
+    else return false;
+    target.current?.focus({ preventScroll: true });
+    return true;
+  });
+  const help = (
+    <ol>
+      <li>しきを 見て、こたえを 入れよう。画面の 数字も キーボードも 使えるよ。</li>
+      {unit === "fractions" && (
+        <li>
+          上の ぶんしから 入れて「ぶんぼへ」。上下の キーでも うつれるよ。約分できる ときは 約分しよう。
+        </li>
+      )}
+      <li>「けってい」か Enterで 答え合わせ。けすときは「けす」か Backspace。</li>
+      <li>まちがえたら、こたえを 見て もういちど 入れよう。さいしょに できた 数が とくてんだよ。</li>
+      {showMap && <li>2回 れんぞくで できたら マスター。九九マップを 開いて 見てね。</li>}
+    </ol>
+  );
+  if (progress === null || !questions.length)
+    return (
+      <LessonFrame unit={lesson} help={help}>
+        <p role="status">もんだいを じゅんびしています…</p>
+      </LessonFrame>
+    );
 
   const mastered = masteredCount(progress);
   const nearMastery = nearMasteryCount(progress);
-  const isFinished = index >= questions.length;
   const question = questions[index];
 
   function record(current: Question, correct: boolean) {
@@ -187,81 +222,76 @@ export function QuizGame({ title, unit }: Props) {
   const action = primaryAction(input);
 
   return (
-    <div className="mx-auto max-w-lg space-y-6">
-      {showMap && (
-        <Card>
-          <CardContent className="py-6">
-            <div className="mb-4 flex items-baseline justify-between">
-              <h2 className="text-sm font-bold">九九マップ</h2>
-              <p className="text-sm text-muted-foreground">
-                マスター <span className="text-base font-bold text-foreground">{mastered}</span> / {TOTAL_CELLS}
+    <LessonFrame unit={lesson} help={help} onRestart={isFinished ? undefined : restart}>
+      {isFinished ? (
+        <div className={ui.result} tabIndex={-1} ref={target}>
+          <Card className="border-primary/30">
+            <CardContent className="py-12 text-center">
+              <p className="mb-2 text-sm font-medium text-muted-foreground">{title}・けっか</p>
+              <p className="mb-4 text-5xl font-bold text-primary">
+                {score} <span className="text-2xl text-foreground">/ {questions.length} もん</span>
+              </p>
+              {showMap && (
+                <div className="mb-6 text-sm text-muted-foreground">
+                  {mastered > masteredAtStart ? (
+                    <p>あたらしく {mastered - masteredAtStart} マス マスターしました</p>
+                  ) : nearMastery > 0 ? (
+                    // マスターは連続2回せいかいで付く。はじめの1セットでは必ず0になるので、
+                    // 「何も進まなかった」と見えないように、あと1回のマスの数を伝える
+                    <p>
+                      あと1回 せいかいすると マスターに なる マスが{" "}
+                      <span className="font-bold text-foreground">{nearMastery}</span> マス あるよ
+                    </p>
+                  ) : (
+                    <p>マスターまであと少しです</p>
+                  )}
+                  <p className="mt-1">のこり {TOTAL_CELLS - mastered} マス</p>
+                </div>
+              )}
+              <FinishActions onRestart={restart} />
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <LessonStage
+          status={
+            <div className={ui.status}>
+              <strong>
+                {index + 1} / {questions.length} もん目
+              </strong>
+              <span>とくてん {score}</span>
+            </div>
+          }
+          activity={
+            <div className={ui.board} ref={phase !== "wrong" ? target : undefined} tabIndex={-1}>
+              <p className={ui.caption}>
+                {phase === "wrong"
+                  ? "入れた こたえ"
+                  : phase === "correct"
+                    ? "できたね"
+                    : input.kind === "fraction"
+                      ? input.active === "numerator"
+                        ? "ぶんし（上）を 入れよう"
+                        : "ぶんぼ（下）を 入れよう"
+                      : "こたえは いくつ？"}
+              </p>
+              <p
+                key={shake}
+                aria-live="polite"
+                className={cn(ui.equation, shake > 0 && phase === "retry" && "wd-shake")}
+              >
+                <ValueDisplay value={question.a} />
+                <span>{question.op}</span>
+                <ValueDisplay value={question.b} />
+                <span>=</span>
+                <AnswerSlot input={input} phase={phase} onSelectSlot={handleSelectSlot} />
               </p>
             </div>
-
-            <TimesTableGrid progress={progress} />
-
-            <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
-              きろくはこの端末のブラウザにだけ保存されます。
-              <br />
-              ほかの端末には引きつがれません。
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      {isFinished ? (
-        <Card className="border-primary/30">
-          <CardContent className="py-12 text-center">
-            <p className="mb-2 text-sm font-medium text-muted-foreground">{title}・けっか</p>
-            <p className="mb-4 text-5xl font-bold text-primary">
-              {score} <span className="text-2xl text-foreground">/ {questions.length} もん</span>
-            </p>
-            {showMap && (
-              <div className="mb-6 text-sm text-muted-foreground">
-                {mastered > masteredAtStart ? (
-                  <p>あたらしく {mastered - masteredAtStart} マス マスターしました</p>
-                ) : nearMastery > 0 ? (
-                  // マスターは連続2回せいかいで付く。はじめの1セットでは必ず0になるので、
-                  // 「何も進まなかった」と見えないように、あと1回のマスの数を伝える
-                  <p>
-                    あと1回 せいかいすると マスターに なる マスが{" "}
-                    <span className="font-bold text-foreground">{nearMastery}</span> マス あるよ
-                  </p>
-                ) : (
-                  <p>マスターまであと少しです</p>
-                )}
-                <p className="mt-1">のこり {TOTAL_CELLS - mastered} マス</p>
-              </div>
-            )}
-            <FinishActions onRestart={restart} />
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="py-8">
-            <div className="mb-6 flex items-center justify-between text-sm text-muted-foreground">
-              <span>
-                {index + 1} / {questions.length} もん目
-              </span>
-              <span>とくてん: {score}</span>
-            </div>
-
-            <p
-              key={shake}
-              className={cn(
-                "mb-6 flex items-center justify-center gap-3 text-center text-4xl font-bold tracking-wide",
-                shake > 0 && phase === "retry" && "wd-shake"
-              )}
-            >
-              <ValueDisplay value={question.a} />
-              <span>{question.op}</span>
-              <ValueDisplay value={question.b} />
-              <span>=</span>
-              <AnswerSlot input={input} phase={phase} onSelectSlot={handleSelectSlot} />
-            </p>
-
+          }
+        >
+          <div className={ui.panel} ref={phase === "wrong" ? target : undefined} tabIndex={-1}>
             {phase === "wrong" ? (
-              <div className="text-center">
+              <div className="text-center" role="status">
                 <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
                 {hint && <p className="mb-2 text-sm font-medium text-foreground">{hint}</p>}
                 <p className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground">
@@ -272,13 +302,7 @@ export function QuizGame({ title, unit }: Props) {
                   です
                 </p>
                 <div>
-                  <Button
-                    size="lg"
-                    onClick={() => {
-                      setInput(emptyInput(question.answer));
-                      setPhase("retry");
-                    }}
-                  >
+                  <Button size="lg" onClick={retry}>
                     もういちど うってみる
                   </Button>
                 </div>
@@ -295,14 +319,14 @@ export function QuizGame({ title, unit }: Props) {
                   </p>
                 )}
                 {phase === "correct" && (
-                  <p className="wd-pop-in mb-4 text-center text-lg font-bold text-success">
+                  <p role="status" className="wd-pop-in mb-4 text-center text-lg font-bold text-success">
                     せいかい！
                     <span className="sr-only">{valueLabel(question.answer)}</span>
                   </p>
                 )}
                 <NumberPad
-                  onDigit={(digit) => setInput((current) => appendDigit(current, digit))}
-                  onBackspace={() => setInput((current) => backspace(current))}
+                  onDigit={digit}
+                  onBackspace={erase}
                   onPrimary={handlePrimary}
                   primaryLabel={action === "advance" ? "ぶんぼへ" : "けってい"}
                   primaryEnabled={action !== "none"}
@@ -310,9 +334,20 @@ export function QuizGame({ title, unit }: Props) {
                 />
               </>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </LessonStage>
       )}
-    </div>
+      {showMap ? (
+        <details className={ui.chart}>
+          <summary>
+            九九マップ　マスター {mastered} / {TOTAL_CELLS}
+          </summary>
+          <TimesTableGrid progress={progress} />
+          <p>きろくは このブラウザに のこるよ。</p>
+        </details>
+      ) : (
+        <p className={ui.notes}>この れんしゅうの とくてんは、じぶんの記録には のこりません。</p>
+      )}
+    </LessonFrame>
   );
 }

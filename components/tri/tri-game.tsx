@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from "react";
 
+import type { ReactNode } from "react";
+import type { QuizUnit } from "@/lib/quiz/types";
+import { LessonFrame, LessonStage } from "@/components/learn/lesson-frame";
+import { useStepFocus, useLessonKeys } from "@/components/learn/use-lesson-input";
+import ui from "@/components/learn/practice.module.css";
 import { Button } from "@/components/ui/button";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,12 +14,7 @@ import { FigureBoard } from "@/components/tri/figure-board";
 import { NumberPad } from "@/components/quiz/number-pad";
 import { cn } from "@/lib/utils";
 
-import {
-  TRI_PROBLEM_COUNT,
-  TRI_STORAGE_KEY,
-  generateTriPlans,
-  type TriPlan,
-} from "@/lib/tri/generate";
+import { TRI_PROBLEM_COUNT, TRI_STORAGE_KEY, generateTriPlans, type TriPlan } from "@/lib/tri/generate";
 import { areaOf, leftSideLength, type Figure, type SegmentName } from "@/lib/tri/plan";
 import {
   TRI_ADVICE_PRIORITY,
@@ -50,7 +50,7 @@ import {
 
 type Phase = "answering" | "wrong" | "retry" | "problemDone";
 
-export function TriGame() {
+export function TriGame({ unit, children }: { unit: QuizUnit; children: ReactNode }) {
   const [problems, setProblems] = useState<TriPlan[] | null>(null);
   const [problemIndex, setProblemIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
@@ -77,11 +77,6 @@ export function TriGame() {
   const finished = problems !== null && problemIndex >= problems.length;
 
   useEffect(() => {
-    if (problem === null) return;
-    setApex(problem.figure.kind === "triangle" ? problem.figure.apex : null);
-  }, [problem]);
-
-  useEffect(() => {
     if (!finished || saved || problems === null) return;
     const next = addSet(
       loadRecord(TRI_STORAGE_KEY, TRI_STEP_KINDS),
@@ -98,6 +93,7 @@ export function TriGame() {
     setInput({ kind: "number", digits: "" });
     setPicked(null);
     setProgress(0);
+    setApex(null);
     setPhase("answering");
     setHint(null);
     setMistakesInProblem(0);
@@ -113,26 +109,56 @@ export function TriGame() {
     setSaved(false);
   }
 
-  if (finished) {
-    return <Result errors={errors} perfect={perfectCount} record={record} onRestart={restart} />;
-  }
+  const target = useStepFocus(`${problemIndex}/${stepIndex}/${phase}`);
+  const focusBoard = step === "height" && (phase === "answering" || phase === "retry");
+  useLessonKeys((key) => {
+    if (finished || !problem || step !== "area" || (phase !== "answering" && phase !== "retry"))
+      return false;
+    if (/^[0-9]$/.test(key)) setInput((c) => appendDigit(c, key, 3));
+    else if (key === "Backspace") setInput((c) => backspace(c));
+    else if (key === "Enter" && digits) commit();
+    else return false;
+    target.current?.focus({ preventScroll: true });
+    return true;
+  });
 
-  if (problems === null || problem === null) {
+  function frame(body: ReactNode) {
     return (
-      <Card className="mx-auto max-w-lg">
-        <CardContent className="py-16 text-center text-muted-foreground">
-          もんだいを じゅんびしています…
-        </CardContent>
-      </Card>
+      <LessonFrame
+        unit={unit}
+        onRestart={finished ? undefined : restart}
+        help={
+          <>
+            <ol>
+              <li>高さを 表す 線を えらぼう。図か、図の 下の ボタンを おしてね。</li>
+              <li>つまみを 動かして、形が どう 変わるか 見てみよう。</li>
+              <li>面積を 入れたら「けってい」。</li>
+            </ol>
+            <p>Tabで えらび、つまみは 左右の 矢印キーでも 動かせるよ。</p>
+          </>
+        }
+      >
+        {body}
+        {children}
+      </LessonFrame>
     );
   }
+  if (finished)
+    return frame(
+      <div ref={target} tabIndex={-1} className={ui.result}>
+        <Result errors={errors} perfect={perfectCount} record={record} onRestart={restart} />
+      </div>
+    );
+  if (!problems || !problem) return frame(<p role="status">もんだいを じゅんびしています…</p>);
 
-  // 頂点を動かす問題では、いま置いている場所で描く
   const shown: Figure =
     problem.motion === "apex" && problem.figure.kind === "triangle" && apex !== null
       ? { ...problem.figure, apex }
       : problem.figure;
-
+  function selectLine(name: SegmentName) {
+    setPicked(name);
+    commit(name);
+  }
   const done = phase === "problemDone";
   const digits = input.kind === "number" ? input.digits : "";
   const movedFully = problem.motion === "apex" ? true : progress >= 1;
@@ -186,26 +212,21 @@ export function TriGame() {
 
   const heightFound = stepIndex > steps.indexOf("height") && steps.includes("height");
 
-  return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span>{problem.stage}</span>
-          </div>
-
+  return frame(
+    <LessonStage
+      status={
+        <div className={ui.status}>
+          <strong>
+            {problemIndex + 1} / {problems.length} もん目
+          </strong>
+          <span>{problem.stage}</span>
           <StepGuide steps={steps} current={done ? null : (step ?? null)} />
-
-          <div className="my-4 rounded-xl bg-muted px-4 py-3">
-            <p className="text-sm leading-relaxed">{problem.story}</p>
-          </div>
-
-          {/* 図はカードのふちいっぱいまで広げる。
-              辺を押させるので、図が小さいと当たり判定もいっしょに縮む */}
-          <div className="mb-4 -mx-5 sm:-mx-2">
+        </div>
+      }
+      activity={
+        <div ref={focusBoard ? target : undefined} tabIndex={-1} className={ui.board}>
+          <p className={ui.caption}>{problem.story}</p>
+          <div>
             <FigureBoard
               figure={shown}
               motion={problem.motion}
@@ -214,140 +235,149 @@ export function TriGame() {
               progress={problem.motion === "apex" ? 1 : progress}
               pickable={step === "height" && phase !== "wrong"}
               picked={picked}
-              onPick={
-                step === "height" && phase !== "wrong"
-                  ? (name) => {
-                      setPicked(name);
-                      commit(name);
-                    }
-                  : undefined
-              }
+              onPick={focusBoard ? selectLine : undefined}
               showHeight={heightFound || done || problem.motion === "apex"}
             />
           </div>
 
+          {focusBoard && (
+            <div className={ui.panel}>
+              <p className={ui.prompt}>高さは どれ？</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="outline" onClick={() => selectLine("base")}>
+                  下の横の線
+                </Button>
+                <Button variant="outline" onClick={() => selectLine("height")}>
+                  たての線
+                </Button>
+                <Button variant="outline" onClick={() => selectLine("slant")}>
+                  ななめの線
+                </Button>
+              </div>
+            </div>
+          )}
           {/* 頂点を動かす問題の目もり。
               **面積はここに出さない。** 出すと、このあと聞く答えを
               先に見せてしまう。動いているのは「ななめの辺」のほうで、
               そこが のびても 面積が 変わらないことは、
               答えたあとの 表で 見せる。 */}
           {problem.motion === "apex" && (
-            <div className="mb-4 flex gap-2">
+            <div className="mt-2 flex gap-1" aria-live="polite">
               <Readout label="底辺" value={shown.base} unit="cm" locked />
               <Readout label="高さ" value={shown.height} unit="cm" locked />
               <Readout label="左の ななめの辺" value={leftSideLength(shown)} unit="cm" />
             </div>
           )}
-
-          {done ? (
-            <div className="text-center">
-              <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
-              <p className="mb-2 text-center text-xl font-bold tabular-nums">
-                {formula(shown)} = {areaOf(shown)} cm²
+        </div>
+      }
+    >
+      <div ref={!focusBoard ? target : undefined} tabIndex={-1} className={ui.panel}>
+        {done ? (
+          <div className="text-center" role="status">
+            <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
+            <p className="mb-2 text-center text-xl font-bold tabular-nums">
+              {formula(shown)} = {areaOf(shown)} cm²
+            </p>
+            <p className="mb-4 text-balance text-sm text-muted-foreground">
+              {movedNote(shown, problem.motion)}
+            </p>
+            {problem.motion === "apex" && problem.apexRange && (
+              <ApexTable plan={problem} chosen={shown} />
+            )}
+            <Button size="lg" onClick={nextProblem}>
+              {problemIndex + 1 >= problems.length ? "けっかを見る" : "つぎの もんだいへ"}
+            </Button>
+          </div>
+        ) : phase === "wrong" ? (
+          <div className="text-center" role="status">
+            <p className="mb-1 text-lg font-bold text-danger">おしい…</p>
+            {hint && <p className="mb-3 text-balance text-sm font-medium text-foreground">{hint}</p>}
+            <Button
+              size="lg"
+              onClick={() => {
+                setPhase("retry");
+                setPicked(null);
+              }}
+            >
+              もういちど やってみる
+            </Button>
+          </div>
+        ) : (
+          <div className={ui.panel}>
+            <p className={ui.prompt}>{step ? triPrompt(shown, problem.motion, step) : ""}</p>
+            {phase === "retry" && hint && (
+              <p className={ui.hint} role="status">
+                {hint}
               </p>
-              <p className="mb-4 text-balance text-sm text-muted-foreground">
-                {movedNote(shown, problem.motion)}
+            )}
+
+            {step === "height" && (
+              <p className="text-center text-xs text-muted-foreground">
+                図の 太い 線か、図の 下の ボタンを おそう
               </p>
-              {problem.motion === "apex" && problem.apexRange && (
-                <ApexTable plan={problem} chosen={shown} />
-              )}
-              <Button size="lg" onClick={nextProblem}>
-                {problemIndex + 1 >= problems.length ? "けっかを見る" : "つぎの もんだいへ"}
-              </Button>
-            </div>
-          ) : phase === "wrong" ? (
-            <div className="text-center">
-              <p className="mb-1 text-lg font-bold text-danger">おしい…</p>
-              {hint && <p className="mb-3 text-balance text-sm font-medium text-foreground">{hint}</p>}
-              <Button
-                size="lg"
-                onClick={() => {
-                  setPhase("retry");
-                  setPicked(null);
-                }}
-              >
-                もういちど やってみる
-              </Button>
-            </div>
-          ) : (
-            <div>
-              <p className="mb-3 text-balance text-center text-base font-medium">
-                {step ? triPrompt(shown, problem.motion, step) : ""}
-              </p>
-              {phase === "retry" && hint && (
-                <p className="mb-3 text-balance text-center text-sm font-medium text-muted-foreground">
-                  {hint}
-                </p>
-              )}
+            )}
 
-              {step === "height" && (
-                <p className="text-center text-xs text-muted-foreground">
-                  3本の 太い 線から えらんでね
-                </p>
-              )}
+            {step === "move" && problem.motion !== "apex" && (
+              <>
+                <Slider
+                  value={progress}
+                  onChange={setProgress}
+                  label={problem.motion === "slide" ? "うつす" : "つける"}
+                />
+                <div className="mt-3 flex justify-center">
+                  <Button size="lg" onClick={() => commit()} disabled={!movedFully}>
+                    {movedFully ? "できた" : "さいごまで 動かそう"}
+                  </Button>
+                </div>
+              </>
+            )}
 
-              {step === "move" && problem.motion !== "apex" && (
-                <>
-                  <Slider
-                    value={progress}
-                    onChange={setProgress}
-                    label={problem.motion === "slide" ? "うつす" : "つける"}
-                  />
-                  <div className="mt-3 flex justify-center">
-                    <Button size="lg" onClick={() => commit()} disabled={!movedFully}>
-                      {movedFully ? "できた" : "さいごまで 動かそう"}
-                    </Button>
-                  </div>
-                </>
-              )}
-
-              {step === "move" && problem.motion === "apex" && problem.apexRange && (
-                <>
-                  <Slider
-                    value={
-                      ((apex ?? 0) - problem.apexRange.min) /
-                      (problem.apexRange.max - problem.apexRange.min)
-                    }
-                    onChange={(t) =>
-                      setApex(
-                        Math.round(
-                          problem.apexRange!.min +
-                            t * (problem.apexRange!.max - problem.apexRange!.min)
-                        )
+            {step === "move" && problem.motion === "apex" && problem.apexRange && (
+              <>
+                <Slider
+                  value={
+                    ((shown.kind === "triangle" ? shown.apex : 0) - problem.apexRange.min) /
+                    (problem.apexRange.max - problem.apexRange.min)
+                  }
+                  onChange={(t) =>
+                    setApex(
+                      Math.round(
+                        problem.apexRange!.min + t * (problem.apexRange!.max - problem.apexRange!.min)
                       )
-                    }
-                    label="頂点"
-                  />
-                  <p className="mt-2 text-balance text-center text-xs text-muted-foreground">
-                    底辺と 高さは 🔒 のまま。ななめの 辺だけが のびるよ
-                  </p>
-                  <div className="mt-3 flex justify-center">
-                    <Button size="lg" onClick={() => commit()}>
-                      たしかめた
-                    </Button>
-                  </div>
-                </>
-              )}
+                    )
+                  }
+                  steps={problem.apexRange.max - problem.apexRange.min}
+                  label="頂点"
+                />
+                <p className="mt-2 text-balance text-center text-xs text-muted-foreground">
+                  底辺と 高さは 同じだよ。ななめの 辺の 長さを 見てみよう
+                </p>
+                <div className="mt-3 flex justify-center">
+                  <Button size="lg" onClick={() => commit()}>
+                    たしかめた
+                  </Button>
+                </div>
+              </>
+            )}
 
-              {step === "area" && (
-                <>
-                  <p className="mb-3 text-center text-3xl font-bold tabular-nums">
-                    {digits === "" ? "␣" : digits}
-                  </p>
-                  <NumberPad
-                    onDigit={(digit) => setInput((c) => appendDigit(c, digit, 3))}
-                    onBackspace={() => setInput((c) => backspace(c))}
-                    onPrimary={() => commit()}
-                    primaryLabel="けってい"
-                    primaryEnabled={digits !== ""}
-                  />
-                </>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+            {step === "area" && (
+              <>
+                <p className={ui.digits} aria-live="polite">
+                  {digits || "?"} <small>cm²</small>
+                </p>
+                <NumberPad
+                  onDigit={(digit) => setInput((c) => appendDigit(c, digit, 3))}
+                  onBackspace={() => setInput((c) => backspace(c))}
+                  onPrimary={() => commit()}
+                  primaryLabel="けってい"
+                  primaryEnabled={digits !== ""}
+                />
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </LessonStage>
   );
 }
 
@@ -361,22 +391,22 @@ function Slider({
   value,
   onChange,
   label,
+  steps = 100,
 }: {
+  steps?: number;
   value: number;
   onChange: (value: number) => void;
   label: string;
 }) {
   return (
     <div className="px-2">
-      <label className="mb-1 block text-center text-xs font-bold text-muted-foreground">
-        {label}
-      </label>
+      <label className="mb-1 block text-center text-xs font-bold text-muted-foreground">{label}</label>
       <input
         type="range"
         min={0}
-        max={100}
-        value={Math.round(value * 100)}
-        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        max={steps}
+        value={Math.round(value * steps)}
+        onChange={(e) => onChange(Number(e.target.value) / steps)}
         aria-label={label}
         className="h-8 w-full cursor-pointer accent-primary"
       />
@@ -403,7 +433,7 @@ function Readout({
       )}
     >
       <p className="text-[11px] font-bold text-muted-foreground">
-        {locked && "🔒 "}
+        {locked && "固定 "}
         {label}
       </p>
       <p className="text-lg font-bold tabular-nums">
@@ -435,7 +465,7 @@ function ApexTable({ plan, chosen }: { plan: TriPlan; chosen: Figure }) {
           <tr className="text-xs text-muted-foreground">
             <th className="px-3 py-1 text-left font-medium">頂点の いち</th>
             <th className="px-2 py-1 text-right font-medium">ななめの辺</th>
-            <th className="px-3 py-1 text-right font-medium">🔒 面積</th>
+            <th className="px-3 py-1 text-right font-medium">固定 面積</th>
           </tr>
         </thead>
         <tbody>
@@ -464,11 +494,10 @@ function StepGuide({ steps, current }: { steps: TriStepKind[]; current: TriStepK
       {steps.map((kind, i) => (
         <li key={kind} className="flex items-center gap-1.5">
           <span
+            aria-current={kind === current ? "step" : undefined}
             className={cn(
-              "rounded-full px-2.5 py-1 font-bold transition-colors",
-              kind === current
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground"
+              "rounded-full px-2 py-1 font-bold transition-colors",
+              kind === current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
             )}
           >
             {TRI_STEP_SHORT[kind]}
@@ -493,9 +522,7 @@ function Result({
 }) {
   const stumbles = TRI_STEP_KINDS.filter((kind) => errors[kind] > 0);
   const history =
-    record !== null && record.sets >= 2
-      ? weakness(record, TRI_STEP_KINDS, TRI_ADVICE_PRIORITY)
-      : null;
+    record !== null && record.sets >= 2 ? weakness(record, TRI_STEP_KINDS, TRI_ADVICE_PRIORITY) : null;
 
   const worst = history
     ? (history.kind as TriStepKind)
@@ -515,9 +542,7 @@ function Result({
 
         {stumbles.length > 0 ? (
           <div className="mb-6 rounded-xl bg-muted/60 px-4 py-3 text-left">
-            <p className="mb-2 text-center text-xs font-bold text-muted-foreground">
-              とまった ところ
-            </p>
+            <p className="mb-2 text-center text-xs font-bold text-muted-foreground">とまった ところ</p>
             <ul className="space-y-1 text-sm">
               {stumbles.map((kind) => (
                 <li key={kind} className="flex justify-between gap-3">
@@ -547,7 +572,7 @@ function Result({
 
         <FinishActions onRestart={onRestart} />
 
-        <p className="mt-6 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
           きろくはこの端末のブラウザにだけ保存されます。
         </p>
       </CardContent>

@@ -1,0 +1,326 @@
+/* 教科色は LessonFrame が設定する。 */
+.status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em 1em;
+  padding: 0.6em 0.9em;
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--base);
+}
+.status strong {
+  font-size: 1.18em;
+}
+.status ol {
+  margin-left: auto;
+}
+.status li span {
+  font-size: 1.15em;
+}
+.status li [aria-current] {
+  background: var(--c);
+  color: white;
+}
+.status li span:not([aria-current]) {
+  color: var(--muted);
+}
+.board,
+.result {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 4px 0 var(--lift);
+  padding: clamp(10px, 1.5vw, 20px);
+  text-align: center;
+}
+.caption {
+  font-size: 1.02em;
+  color: var(--muted);
+  line-height: 1.55;
+  margin-bottom: 0.7em;
+}
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1em;
+  text-align: center;
+}
+.panel:focus,
+.result:focus,
+.board:focus {
+  outline: none;
+}
+.prompt {
+  font-size: 1.32em;
+  color: var(--base);
+  text-wrap: balance;
+  line-height: 1.5;
+}
+.hint {
+  background: #fff1d5;
+  border-left: 5px solid var(--gold);
+  border-radius: 12px;
+  padding: 0.75em;
+  text-align: left;
+}
+.digits {
+  display: flex;
+  justify-content: center;
+  gap: 0.35em;
+  align-items: baseline;
+  font-size: 1.8em;
+  font-variant-numeric: tabular-nums;
+  color: var(--base);
+}
+.digits small {
+  font-size: 0.6em;
+}
+.panel :is(button, a),
+.result :is(button, a) {
+  font-size: 1em;
+  white-space: normal;
+  min-width: 44px;
+  min-height: 46px;
+  height: auto;
+  padding: 0.54em 0.85em;
+  line-height: 1.35;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--c);
+  border: 1.5px solid var(--c);
+  box-shadow: 0 3px 0 var(--lift);
+}
+.panel :is(button, a):enabled:hover,
+.result :is(button, a):hover {
+  background: var(--bg);
+}
+.panel button:enabled:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.panel button:disabled {
+  opacity: 1;
+  color: var(--muted);
+  background: #e9e8e3;
+  border-color: transparent;
+  box-shadow: none;
+}
+.panel button.action,
+.panel :global(.bg-primary):enabled,
+.result :global(.bg-primary) {
+  background: var(--c);
+  color: white;
+  border-color: var(--c);
+  box-shadow: 0 3px 0 var(--base);
+}
+.panel button.action:enabled:hover,
+.panel :global(.bg-primary):enabled:hover,
+.result :global(.bg-primary):hover {
+  background: var(--base);
+  color: white;
+}
+.panel button.action {
+  width: min(100%, 19em);
+  align-self: center;
+  font-size: 1.15em;
+}
+.panel :global(.text-2xl):is(button) {
+  font-size: 1.38em;
+  padding: 0.3em;
+}
+.panel :global(.text-danger) {
+  color: var(--red);
+}
+.panel :global(.text-success) {
+  color: #166249;
+}
+.panel :global(.text-muted-foreground),
+.result :global(.text-muted-foreground) {
+  color: var(--muted);
+}
+.panel :global(.text-primary),
+.result :global(.text-primary) {
+  color: var(--c);
+}
+.panel table {
+  font-size: 0.96em;
+  width: 100%;
+}
+.panel :is(td, th) {
+  padding: 0.3em;
+  border-bottom: 1px solid var(--line);
+}
+.panel th {
+  background: var(--bg);
+  font-size: 0.95em;
+  color: var(--base);
+}
+.panel tr[aria-current] {
+  background: #fff1d5;
+}
+.panel input[type="range"] {
+  min-height: 44px;
+  accent-color: var(--c);
+  cursor: pointer;
+}
+.panel input:focus-visible,
+.notes summary:focus-visible {
+  outline: 3px solid #462698;
+  outline-offset: 3px;
+}
+.result {
+  max-width: 38em;
+  margin: auto;
+}
+.result > div {
+  box-shadow: none;
+  border: none;
+  background: none;
+}
+.result > div > div {
+  padding: 1.25em 0.5em;
+}
+.result :global(.text-sm),
+.panel :global(.text-sm) {
+  font-size: 1em;
+}
+.result :global(.text-xs),
+.panel :global(.text-xs) {
+  font-size: 0.88em;
+}
+.notes {
+  max-width: 48em;
+  margin: 1.5em auto 0;
+  font-weight: 400;
+  line-height: 1.8;
+}
+.notes summary {
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--muted);
+  min-height: 46px;
+  padding: 0.65em;
+  text-align: center;
+}
+.notes[open] {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 0.3em 1.2em 1.2em;
+}
+@media (max-width: 520px) {
+  .board,
+  .result {
+    border-radius: 16px;
+    padding: 10px;
+  }
+  .status {
+    font-size: 0.88em;
+    gap: 0.25em 0.45em;
+    padding: 0.5em 0.7em;
+  }
+  .status ol {
+    margin-inline: auto;
+  }
+  .caption {
+    font-size: 0.93em;
+  }
+  .panel {
+    gap: 0.7em;
+  }
+  .panel button {
+    padding-inline: 0.35em;
+  }
+  .prompt {
+    font-size: 1.13em;
+  }
+  .panel table {
+    font-size: 0.83em;
+  }
+}
+.equation {
+  font-size: clamp(1.7em, 4.2vw, 2.6em);
+  display: flex;
+  gap: 0.29em;
+  justify-content: center;
+  align-items: center;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  margin: 0.5em auto;
+  color: var(--base);
+  letter-spacing: normal;
+}
+.equation button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.1em;
+  background: var(--surface);
+  color: var(--ink);
+}
+.equation button[aria-pressed="true"] {
+  border: 3px solid var(--c);
+  box-shadow: 0 2px 0 var(--c);
+  background: var(--bg);
+}
+.equation span:global(.border-input) {
+  border-color: var(--muted);
+  color: var(--muted);
+}
+.equation span:global(.text-success),
+.board :global(.text-success) {
+  color: #166249;
+}
+.equation span:global(.text-danger),
+.board :global(.text-danger) {
+  color: var(--red);
+}
+.chart {
+  margin: 1.25em auto 0;
+  width: min(100%, 30em);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 0.2em 0.9em;
+}
+.chart summary {
+  cursor: pointer;
+  min-height: 46px;
+  line-height: 1.6;
+  padding: 0.55em 0;
+  color: var(--c);
+  text-align: center;
+}
+.chart summary:focus-visible {
+  outline: 3px solid #462698;
+  outline-offset: 4px;
+}
+.chart p {
+  margin: 1em 0;
+  color: var(--muted);
+  font-size: 0.92em;
+}
+.chart :global(.text-muted-foreground) {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+@media (max-width: 370px) {
+  .equation {
+    font-size: 1.45em;
+    gap: 0.21em;
+  }
+}
+.panel :global(.grid-cols-5) button {
+  padding: 0.3em 0.1em;
+  font-size: 1.2em;
+}
+.panel :global(.grid-cols-5) button[aria-label] {
+  font-size: 0.92em;
+}
+.panel :global(.grid-cols-5):has(:nth-child(6)) {
+  column-gap: 6px;
+}
+.panel :global(.grid-cols-5):not(:has(:nth-child(6))) button {
+  background: var(--bg);
+}

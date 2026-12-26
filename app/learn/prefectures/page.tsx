@@ -1,39 +1,24 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
-import { CatalogBackLink } from "@/components/learn/catalog-navigation";
+import { lessonUnit } from "@/lib/quiz/units";
+import ui from "@/components/learn/practice.module.css";
 import { GeoGame } from "@/components/geo/geo-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/prefectures", {
   title: "都道府県 | わかる・できる",
   description:
     "47都道府県の位置を地図の上でさがして覚える無料ゲーム。近い県を押したときは「同じ地方だよ」、はなれた県のときは「もっと北のほうだよ」と方角が返ります。地方ごとの練習もできます。",
-};
+});
 
 export default function PrefecturesPage() {
   return (
-    <main className="flex-1 bg-muted/30 py-12">
-      <div className="mx-auto max-w-3xl px-6">
-        <CatalogBackLink />
-        <h1 className="mb-2 text-center text-2xl font-bold">都道府県</h1>
-        <p className="mb-8 text-center text-sm text-muted-foreground">
-          社会・4年生〜／地図の上で さがして おぼえる
+    <GeoGame unit={lessonUnit("prefectures")}>
+      <details className={ui.notes}>
+        <summary>おうちの方・先生へ</summary>
+        <p>
+          全国または地方を選び、都道府県の場所を探します。別の地方を選んだときは、方角のヒントからもう一度探せます。県庁所在地とは別に記録します。
         </p>
-        <GeoGame />
-
-        {/* CC BY 4.0 は出典の表示が条件 */}
-        <p className="mt-8 text-center text-[11px] text-muted-foreground">
-          白地図：
-          <a
-            href="https://github.com/VictorCazanave/svg-maps"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline"
-          >
-            @svg-maps/japan
-          </a>
-          （Victor Cazanave, CC BY 4.0）
-        </p>
-      </div>
-    </main>
+      </details>
+    </GeoGame>
   );
 }

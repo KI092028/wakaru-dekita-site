@@ -108,7 +108,7 @@ export function FigureBoard({
       viewBox={`0 0 ${width} ${height}`}
       className="mx-auto block h-auto w-full max-w-[26rem]"
       role="img"
-      aria-label={`底辺${figure.base}cm、高さ${figure.height}cm の${
+      aria-label={`底辺${figure.base}cm${showHeight ? `、高さ${figure.height}cm` : ""} の${
         figure.kind === "parallelogram" ? "平行四辺形" : "三角形"
       }`}
     >
@@ -180,8 +180,8 @@ export function FigureBoard({
                 width={length}
                 height={BAND}
                 rx={BAND / 2}
-                fill={chosen ? "hsl(142 62% 40%)" : "hsl(24 20% 78%)"}
-                opacity={chosen ? 0.9 : 0.6}
+                fill={chosen ? "var(--red)" : "var(--c)"}
+                opacity={chosen ? 0.9 : 0.5}
                 pointerEvents="none"
               />
               {/* 押せる範囲。見た目には出さないが、ここが指のねらうところ。

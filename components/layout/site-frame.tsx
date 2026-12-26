@@ -8,6 +8,18 @@ import styles from "@/components/learn/catalog.module.css";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
+const lessonPaths = new Set([
+  "/learn/product-game",
+  "/learn/romaji",
+  "/learn/fractions",
+  "/learn/add-sub",
+  "/learn/times-table",
+  "/learn/capitals",
+  "/learn/prefectures",
+  "/learn/triangle-area",
+  "/learn/area-perimeter",
+]);
+
 const footLinks = [
   ["/learn", "教材を ぜんぶ見る"],
   ["/teachers", "先生の方へ"],
@@ -18,11 +30,13 @@ const footLinks = [
   ["/contact", "お問い合わせ"],
 ];
 
-export function SiteFrame({ children }: { children: ReactNode }) {
+export function SiteFrame({ children, lessonRoutes }: { children: ReactNode; lessonRoutes: string[] }) {
   const path = usePathname();
   const home = path === "/" || path === "/index.html";
-  const lesson = path === "/learn/product-game" || path === "/learn/product-game.html";
-  const themed = home || path === "/learn" || path === "/learn.html" || lesson;
+  const route = path.replace(/\.html$/, "");
+  const lesson = lessonPaths.has(route);
+  // 従来表示を残すのは未移行の教材だけ。見つからないURLにも共通の案内を出す。
+  const themed = lesson || !lessonRoutes.includes(route);
   const lastCard = useRef("");
   const [large, setLarge] = useState(false);
 
@@ -90,7 +104,11 @@ export function SiteFrame({ children }: { children: ReactNode }) {
               <img src="/catalog/home.svg" alt="" />
               ホーム
             </Link>
-            <Link prefetch={false} href="/record">
+            <Link
+              prefetch={false}
+              href="/record"
+              aria-current={route === "/record" ? "page" : undefined}
+            >
               <img src="/catalog/record.svg" alt="" />
               きろく
             </Link>
@@ -100,7 +118,12 @@ export function SiteFrame({ children }: { children: ReactNode }) {
               </span>
               {large ? "もじをもどす" : "もじを大きく"}
             </button>
-            <Link prefetch={false} href="/teachers" className={styles.teacher}>
+            <Link
+              prefetch={false}
+              href="/teachers"
+              aria-current={route === "/teachers" ? "page" : undefined}
+              className={styles.teacher}
+            >
               <img src="/catalog/teacher.svg" alt="" />
               先生の方へ
             </Link>

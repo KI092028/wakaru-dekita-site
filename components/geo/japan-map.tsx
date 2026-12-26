@@ -103,8 +103,6 @@ const PATHS: Record<string, string> = Object.fromEntries(
   (japanMap.locations as MapLocation[]).map((location) => [location.id, location.path])
 );
 
-
-
 export function JapanMap({
   region,
   zoom = null,
@@ -117,8 +115,8 @@ export function JapanMap({
   showAllNames = false,
 }: Props) {
   // 出題の範囲にある県だけを描く。そのうえで、寄せて見る範囲を決める
-  const list = region === null ? PREFECTURES : prefecturesOf(region);
   const focus = zoom ?? region;
+  const list = focus === null ? PREFECTURES : prefecturesOf(focus);
 
   /**
    * 九州・沖縄に寄ったときだけ、沖縄を別枠に出す。
@@ -162,6 +160,24 @@ export function JapanMap({
   const fontSize = Math.max(4.5, 9 * scale);
   const hitRadius = Math.max(5, 9 * scale);
 
+  // 全国では地方ボタンを使い、拡大後だけその地方の場所を Tab 順に入れる。
+  // 都道府県の名前の代わりに、白地図の中での相対位置を伝える。
+  const places = focus ? prefecturesOf(focus) : [];
+  const north = [...places].sort((a, b) => a.cy - b.cy);
+  const west = [...places].sort((a, b) => a.cx - b.cx);
+  const choice = (p: Prefecture) => ({
+    role: "button",
+    tabIndex: 0,
+    "aria-label":
+      p.code === OKINAWA_CODE
+        ? "左下の 別わく"
+        : `地図の 北から${north.indexOf(p) + 1}番目、西から${west.indexOf(p) + 1}番目`,
+    onKeyDown(event: React.KeyboardEvent<SVGElement>) {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (!event.repeat) tap(p);
+    },
+  });
   const shownRegions = focus === null ? REGIONS : [focus];
 
   const fillOf = (p: Prefecture): string | null => {
@@ -174,15 +190,14 @@ export function JapanMap({
     return null;
   };
 
-  /** 一度でも正解した県には名前を出す（→ requirements 5.13）。 */
+  /** 振り返りでは一度でも正解した県に名前を出す（→ requirements 5.13）。 */
   const nameOf = (p: Prefecture, boost = 1) => {
     const status = geoStatus(progress, p.code);
     const show =
       showAllNames ||
       reveal?.code === p.code ||
       picked?.code === p.code ||
-      status === "mastered" ||
-      status === "learning";
+      (!interactive && (status === "mastered" || status === "learning"));
     if (!show) return null;
     const strong = reveal?.code === p.code || picked?.code === p.code;
     const size = (strong ? fontSize * 1.15 : fontSize) * boost;
@@ -205,6 +220,7 @@ export function JapanMap({
         strokeLinejoin="round"
       >
         {p.name}
+        {!strong && status === "mastered" ? " ✓" : ""}
       </text>
     );
   };
@@ -244,8 +260,7 @@ export function JapanMap({
             fill={fill === null ? regionTint(p.region) : undefined}
             stroke={regionLine(p.region)}
             strokeWidth={0.5 * scale}
-            role={interactive ? "button" : undefined}
-            aria-label={interactive ? (zoomingOnly ? `${REGION_LABEL[p.region]}地方に よる` : p.name) : undefined}
+            {...(interactive && p.region === focus && p.code !== OKINAWA_CODE ? choice(p) : {})}
             onClick={interactive ? () => tap(p) : undefined}
           />
         );
@@ -269,7 +284,7 @@ export function JapanMap({
         </g>
       ))}
 
-      {/* 名前。**一度でも正解した県には出る**（→ requirements 5.13） */}
+      {/* 名前。**出題中は選んだ県だけに出す**（→ requirements 5.13） */}
       {items.map((p) => nameOf(p))}
     </>
   );
@@ -278,7 +293,7 @@ export function JapanMap({
     <svg
       viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
       className="mx-auto block w-full select-none"
-      style={{ touchAction: "manipulation", maxHeight: "68vh" }}
+      style={{ touchAction: "manipulation" }}
       role="group"
       aria-label={focus === null ? "日本全国の白地図" : `${REGION_LABEL[focus]}地方の白地図`}
     >
@@ -317,8 +332,7 @@ export function JapanMap({
               className="cursor-pointer"
               data-pref={insetList[0].name}
               data-region={insetList[0].region}
-              aria-label={insetList[0].name}
-              role="button"
+              {...choice(insetList[0])}
               onClick={() => tap(insetList[0])}
             />
           )}
@@ -369,32 +383,13 @@ export function RegionZoomBar({
 }) {
   return (
     <div className="mb-2 flex flex-wrap justify-center gap-1.5">
-      <button
-        type="button"
-        onClick={() => onZoom(null)}
-        aria-pressed={zoom === null}
-        className={cn(
-          "rounded-full border px-2.5 py-1 text-xs font-bold transition-colors",
-          zoom === null
-            ? "border-foreground bg-foreground text-white"
-            : "border-border text-muted-foreground hover:text-foreground"
-        )}
-      >
+      <button type="button" onClick={() => onZoom(null)} aria-pressed={zoom === null}>
+        {zoom === null && <span aria-hidden="true">✓ </span>}
         日本ぜんたい
       </button>
       {REGIONS.map((r) => (
-        <button
-          key={r}
-          type="button"
-          onClick={() => onZoom(r)}
-          aria-pressed={zoom === r}
-          className="rounded-full border px-2.5 py-1 text-xs font-bold transition-colors"
-          style={
-            zoom === r
-              ? { borderColor: regionLine(r), backgroundColor: regionLine(r), color: "white" }
-              : { borderColor: regionLine(r), backgroundColor: regionTint(r), color: regionLine(r) }
-          }
-        >
+        <button key={r} type="button" onClick={() => onZoom(r)} aria-pressed={zoom === r}>
+          {zoom === r && <span aria-hidden="true">✓ </span>}
           {REGION_LABEL[r]}
         </button>
       ))}
@@ -405,13 +400,13 @@ export function RegionZoomBar({
 /** 地図の色の意味。地図だけだと何色が何か分からないので添える。 */
 export function MapLegend() {
   const items = [
-    { label: "おぼえた", className: "bg-primary/70" },
+    { label: "おぼえた ✓", className: "bg-primary/70" },
     { label: "あと1回", className: "bg-primary/30" },
     { label: "にがて", className: "bg-danger/30" },
   ];
   return (
     <div className="space-y-1.5">
-      <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+      <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[.84em] text-muted-foreground">
         {items.map((item) => (
           <li key={item.label} className="flex items-center gap-1.5">
             <span className={cn("inline-block h-3 w-3 rounded-sm", item.className)} />
@@ -419,12 +414,15 @@ export function MapLegend() {
           </li>
         ))}
       </ul>
-      <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+      <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[.84em] text-muted-foreground">
         {REGIONS.map((region) => (
           <li key={region} className="flex items-center gap-1">
             <span
               className="inline-block h-3 w-3 rounded-sm"
-              style={{ backgroundColor: regionTint(region), outline: `1.5px solid ${regionLine(region)}` }}
+              style={{
+                backgroundColor: regionTint(region),
+                outline: `1.5px solid ${regionLine(region)}`,
+              }}
             />
             {REGION_LABEL[region]}
           </li>

@@ -2,6 +2,12 @@
 
 import { useEffect, useState } from "react";
 
+import type { ReactNode } from "react";
+import type { QuizUnit } from "@/lib/quiz/types";
+import { LessonFrame, LessonStage } from "@/components/learn/lesson-frame";
+import { useStepFocus, useLessonKeys } from "@/components/learn/use-lesson-input";
+import ui from "@/components/learn/practice.module.css";
+import styles from "./area.module.css";
 import { Button } from "@/components/ui/button";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
@@ -67,13 +73,13 @@ import {
 
 type Phase = "answering" | "wrong" | "retry" | "problemDone";
 
-export function AreaGame() {
+export function AreaGame({ unit, children }: { unit: QuizUnit; children: ReactNode }) {
   const [problems, setProblems] = useState<AreaPlan[] | null>(null);
   const [problemIndex, setProblemIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [input, setInput] = useState<AnswerInput>({ kind: "number", digits: "" });
   const [traced, setTraced] = useState<Edge[]>([]);
-  const [shapeIndex, setShapeIndex] = useState(0);
+  const [selectedShape, setShapeIndex] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>("answering");
   const [hint, setHint] = useState<string | null>(null);
   const [errors, setErrors] = useState<Tally>(emptyTally(AREA_STEP_KINDS));
@@ -92,14 +98,6 @@ export function AreaGame() {
   const step: AreaStepKind | undefined = steps[stepIndex];
   const finished = problems !== null && problemIndex >= problems.length;
 
-  // 形を変える問題に入ったら、動かしはじめの形に合わせる
-  useEffect(() => {
-    if (problem === null || problem.kind === "count") return;
-    const options = shapeOptions(problem);
-    const at = options.findIndex((o) => o.rows === problem.rows);
-    setShapeIndex(at < 0 ? 0 : at);
-  }, [problem]);
-
   useEffect(() => {
     if (!finished || saved || problems === null) return;
     const next = addSet(
@@ -116,6 +114,7 @@ export function AreaGame() {
     setStepIndex(0);
     setInput({ kind: "number", digits: "" });
     setTraced([]);
+    setShapeIndex(null);
     setPhase("answering");
     setHint(null);
     setMistakesInProblem(0);
@@ -131,21 +130,56 @@ export function AreaGame() {
     setSaved(false);
   }
 
-  if (finished) {
-    return <Result errors={errors} perfect={perfectCount} record={record} onRestart={restart} />;
-  }
+  const target = useStepFocus(`${problemIndex}/${stepIndex}/${phase}`);
+  const focusBoard = step === "trace" && (phase === "answering" || phase === "retry");
+  useLessonKeys((key) => {
+    if (finished || !problem || step !== "area" || (phase !== "answering" && phase !== "retry"))
+      return false;
+    if (/^[0-9]$/.test(key)) setInput((c) => appendDigit(c, key, 3));
+    else if (key === "Backspace") setInput((c) => backspace(c));
+    else if (key === "Enter" && digits) commit();
+    else return false;
+    target.current?.focus({ preventScroll: true });
+    return true;
+  });
 
-  if (problems === null || problem === null) {
+  function frame(body: ReactNode) {
     return (
-      <Card className="mx-auto max-w-lg">
-        <CardContent className="py-16 text-center text-muted-foreground">
-          もんだいを じゅんびしています…
-        </CardContent>
-      </Card>
+      <LessonFrame
+        unit={unit}
+        onRestart={finished ? undefined : restart}
+        help={
+          <>
+            <ol>
+              <li>長方形の ふちを 1本ずつ おそう。4本 なぞったら「なぞれた」。</li>
+              <li>中の マスを 数えて、面積を 入れよう。1マスは 1cm² だよ。</li>
+              <li>あとの 2もんは、たての 長さを 変えて くらべよう。</li>
+            </ol>
+            <p>Tabで 辺を えらんで、スペースでも なぞれるよ。数字を 入れたら Enter で けってい。</p>
+          </>
+        }
+      >
+        {body}
+        {children}
+      </LessonFrame>
     );
   }
+  if (finished)
+    return frame(
+      <div ref={target} tabIndex={-1} className={ui.result}>
+        <Result errors={errors} perfect={perfectCount} record={record} onRestart={restart} />
+      </div>
+    );
+  if (!problems || !problem) return frame(<p role="status">もんだいを じゅんびしています…</p>);
 
   const options = shapeOptions(problem);
+  // 問題の切り替え直後から、前の問題の形ではなく今回の初期値を使用する。
+  const shapeIndex =
+    selectedShape ??
+    Math.max(
+      0,
+      options.findIndex((o) => o.rows === problem.rows)
+    );
   const shown =
     problem.kind === "count"
       ? { rows: problem.rows, cols: problem.cols }
@@ -205,32 +239,31 @@ export function AreaGame() {
   const traceSum = sumOfEdges(shown.rows, shown.cols, traced);
   const compare = comparison(problem);
 
-  return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span>{problem.stage}</span>
-          </div>
-
+  return frame(
+    <LessonStage
+      status={
+        <div className={ui.status}>
+          <strong>
+            {problemIndex + 1} / {problems.length} もん目
+          </strong>
+          <span>{problem.stage}</span>
           <StepGuide steps={steps} current={done ? null : (step ?? null)} />
-
-          <div className="my-4 rounded-xl bg-muted px-4 py-3">
-            <p className="text-sm leading-relaxed">{problem.story}</p>
-          </div>
-
+        </div>
+      }
+      activity={
+        <div ref={focusBoard ? target : undefined} tabIndex={-1} className={ui.board}>
+          <p className={ui.caption}>
+            {problem.story}
+            {focusBoard && " ふちを 1本ずつ おそう。"}
+          </p>
           <div className="mb-4">
             <GridFigure
               plan={problem}
               rows={shown.rows}
               cols={shown.cols}
-              traceable={problem.kind === "count"}
               traced={traced}
               onTrace={
-                step === "trace" && phase !== "wrong"
+                focusBoard
                   ? (edge) => setTraced((prev) => (prev.includes(edge) ? prev : [...prev, edge]))
                   : undefined
               }
@@ -250,104 +283,110 @@ export function AreaGame() {
               lock={problem.kind === "keepArea" ? "area" : "perimeter"}
             />
           )}
+        </div>
+      }
+    >
+      <div ref={!focusBoard ? target : undefined} tabIndex={-1} className={ui.panel}>
+        {done ? (
+          <div className="text-center" role="status">
+            <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
 
-          {done ? (
-            <div className="mt-4 text-center">
-              <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
-
-              {problem.compareWith && compare && (
-                <p className="mb-4 text-sm text-muted-foreground">
-                  1もん目の {sizeLabel(problem.compareWith.rows, problem.compareWith.cols)} と くらべると、
-                  <span className="font-bold text-foreground">{compare.perimeter}</span>。
-                  <span className="font-bold text-foreground">{compare.area}</span>。
-                  <br />
-                  まわりの長さと 面積は、べつべつに 変わるんだね。
-                </p>
-              )}
-
-              {problem.kind !== "count" && (
-                <>
-                  <p className="mb-4 text-sm text-muted-foreground">{shapeConclusion(problem)}</p>
-                  <ShapeTable plan={problem} chosen={shown} />
-                </>
-              )}
-
-              <Button size="lg" onClick={nextProblem}>
-                {problemIndex + 1 >= problems.length ? "けっかを見る" : "つぎの もんだいへ"}
-              </Button>
-            </div>
-          ) : phase === "wrong" ? (
-            <div className="mt-4 text-center">
-              <p className="mb-1 text-lg font-bold text-danger">おしい…</p>
-              {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
-              <Button
-                size="lg"
-                onClick={() => {
-                  setPhase("retry");
-                  if (step === "trace") setTraced([]);
-                }}
-              >
-                もういちど やってみる
-              </Button>
-            </div>
-          ) : (
-            <div className="mt-4">
-              <p className="mb-3 text-balance text-center text-base font-medium">
-                {step ? areaPrompt(problem, step) : ""}
+            {problem.compareWith && compare && (
+              <p className="mb-4 text-sm text-muted-foreground">
+                1もん目の {sizeLabel(problem.compareWith.rows, problem.compareWith.cols)} と くらべると、
+                <span className="font-bold text-foreground">{compare.perimeter}</span>。
+                <span className="font-bold text-foreground">{compare.area}</span>。
+                <br />
+                まわりの長さと 面積は、べつべつに 変わるんだね。
               </p>
-              {phase === "retry" && hint && (
-                <p className="mb-3 text-center text-sm font-medium text-muted-foreground">{hint}</p>
-              )}
+            )}
 
-              {step === "trace" && (
-                <>
-                  <p className="mb-3 text-center text-2xl font-bold tabular-nums">
-                    {traced.length === 0
-                      ? "␣"
-                      : traced
-                          .map((edge) => edgeLength(shown.rows, shown.cols, edge))
-                          .join(" + ")}
-                    {traced.length === EDGES.length && (
-                      <span className="text-primary"> = {traceSum}cm</span>
-                    )}
-                  </p>
-                  <div className="flex justify-center">
-                    <Button size="lg" onClick={commit}>
-                      なぞれた
-                    </Button>
-                  </div>
-                </>
-              )}
+            {problem.kind !== "count" && (
+              <>
+                <p className="mb-4 text-sm text-muted-foreground">{shapeConclusion(problem)}</p>
+                <ShapeTable plan={problem} chosen={shown} />
+              </>
+            )}
 
-              {step === "area" && (
-                <>
-                  <p className="mb-3 text-center text-3xl font-bold tabular-nums">
-                    {digits === "" ? "␣" : digits}
-                  </p>
-                  <NumberPad
-                    onDigit={(digit) => setInput((c) => appendDigit(c, digit, 3))}
-                    onBackspace={() => setInput((c) => backspace(c))}
-                    onPrimary={commit}
-                    primaryLabel="けってい"
-                    primaryEnabled={digits !== ""}
-                  />
-                </>
-              )}
+            <Button size="lg" onClick={nextProblem}>
+              {problemIndex + 1 >= problems.length ? "けっかを見る" : "つぎの もんだいへ"}
+            </Button>
+          </div>
+        ) : phase === "wrong" ? (
+          <div className="text-center" role="status">
+            <p className="mb-1 text-lg font-bold text-danger">おしい…</p>
+            {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
+            <Button
+              size="lg"
+              onClick={() => {
+                setPhase("retry");
+                if (step === "trace") setTraced([]);
+              }}
+            >
+              もういちど やってみる
+            </Button>
+          </div>
+        ) : (
+          <div className={ui.panel}>
+            <p className={ui.prompt}>{step ? areaPrompt(problem, step) : ""}</p>
+            {phase === "retry" && hint && (
+              <p className={ui.hint} role="status">
+                {hint}
+              </p>
+            )}
 
-              {step === "shape" && (
-                <ShapeControl
-                  plan={problem}
-                  options={options}
-                  index={shapeIndex}
-                  onChange={setShapeIndex}
-                  onCommit={commit}
+            {step === "trace" && (
+              <>
+                <div className={styles.traceStatus}>
+                  {EDGES.map((edge, i) => (
+                    <i key={edge} data-done={i < traced.length} />
+                  ))}
+                  {traced.length} / 4 本
+                </div>
+                <p className={styles.sum} role="status">
+                  {traced.length === 0
+                    ? "ふちを おそう"
+                    : traced.map((edge) => edgeLength(shown.rows, shown.cols, edge)).join(" + ")}
+                  {traced.length === EDGES.length && (
+                    <span className="text-primary"> = {traceSum}cm</span>
+                  )}
+                </p>
+                <div className="flex justify-center">
+                  <Button size="lg" onClick={commit}>
+                    なぞれた
+                  </Button>
+                </div>
+              </>
+            )}
+
+            {step === "area" && (
+              <>
+                <p className={ui.digits} aria-live="polite">
+                  {digits || "?"} <small>cm²</small>
+                </p>
+                <NumberPad
+                  onDigit={(digit) => setInput((c) => appendDigit(c, digit, 3))}
+                  onBackspace={() => setInput((c) => backspace(c))}
+                  onPrimary={commit}
+                  primaryLabel="けってい"
+                  primaryEnabled={digits !== ""}
                 />
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+              </>
+            )}
+
+            {step === "shape" && (
+              <ShapeControl
+                plan={problem}
+                options={options}
+                index={shapeIndex}
+                onChange={setShapeIndex}
+                onCommit={commit}
+              />
+            )}
+          </div>
+        )}
+      </div>
+    </LessonStage>
   );
 }
 
@@ -355,7 +394,7 @@ export function AreaGame() {
  * まわりの長さと面積を、いつも**並べて**出す。
  *
  * 別々の場面で片方ずつ見せると、2つが別の量だということが伝わらない。
- * 止めているほうには かぎを付けて、動かないことを 見せる。
+ * 止めているほうには 固定と書いて、動かないことを 見せる。
  */
 function Readouts({
   perimeter,
@@ -367,25 +406,16 @@ function Readouts({
   lock?: "perimeter" | "area";
 }) {
   const cell = (label: string, value: number | null, unit: string, locked: boolean) => (
-    <div
-      className={cn(
-        "flex-1 rounded-xl border-2 px-3 py-2 text-center",
-        locked ? "border-border bg-muted" : "border-primary/40"
-      )}
-    >
-      <p className="text-[11px] font-bold text-muted-foreground">
-        {locked && "🔒 "}
-        {label}
-      </p>
-      <p className={cn("text-xl font-bold tabular-nums", value === null && "text-muted-foreground")}>
-        {value === null ? "?" : value}
-        <span className="text-xs font-normal"> {unit}</span>
-      </p>
+    <div>
+      {label}
+      {locked && "（固定）"}
+      <strong>
+        {value ?? "?"} <small>{unit}</small>
+      </strong>
     </div>
   );
-
   return (
-    <div className="flex gap-2">
+    <div className={styles.measures} aria-live="polite">
       {cell("まわりの長さ", perimeter, "cm", lock === "perimeter")}
       {cell("面積", area, "cm²", lock === "area")}
     </div>
@@ -409,9 +439,7 @@ function ShapeControl({
   const now = options[index] ?? options[0];
   return (
     <div>
-      <p className="mb-2 text-center text-xl font-bold tabular-nums">
-        {sizeLabel(now.rows, now.cols)}
-      </p>
+      <p className="mb-2 text-center text-xl font-bold tabular-nums">{sizeLabel(now.rows, now.cols)}</p>
       <div className="mb-2 flex items-center justify-center gap-3">
         <Button
           variant="outline"
@@ -462,7 +490,7 @@ function ShapeTable({ plan, chosen }: { plan: AreaPlan; chosen: { rows: number; 
         <thead>
           <tr className="text-xs text-muted-foreground">
             <th className="px-3 py-1 text-left font-medium">形</th>
-            <th className="px-2 py-1 text-right font-medium">🔒 {heldLabel}</th>
+            <th className="px-2 py-1 text-right font-medium">固定 {heldLabel}</th>
             <th className="px-3 py-1 text-right font-medium">{label}</th>
           </tr>
         </thead>
@@ -472,6 +500,7 @@ function ShapeTable({ plan, chosen }: { plan: AreaPlan; chosen: { rows: number; 
             return (
               <tr
                 key={`${o.rows}-${o.cols}`}
+                aria-current={o.rows === chosen.rows || undefined}
                 className={cn(
                   "border-t border-border",
                   isGoal && "font-bold text-primary",
@@ -480,6 +509,7 @@ function ShapeTable({ plan, chosen }: { plan: AreaPlan; chosen: { rows: number; 
               >
                 <td className="px-3 py-1 text-left tabular-nums">
                   {o.rows} × {o.cols}
+                  {o.rows === chosen.rows && " ✓"}
                 </td>
                 <td className="px-2 py-1 text-right tabular-nums text-muted-foreground">
                   {plan.fixed} {heldUnit}
@@ -502,11 +532,10 @@ function StepGuide({ steps, current }: { steps: AreaStepKind[]; current: AreaSte
       {steps.map((kind, i) => (
         <li key={kind} className="flex items-center gap-1.5">
           <span
+            aria-current={kind === current ? "step" : undefined}
             className={cn(
-              "rounded-full px-2.5 py-1 font-bold transition-colors",
-              kind === current
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground"
+              "rounded-full px-2 py-1 font-bold transition-colors",
+              kind === current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
             )}
           >
             {AREA_STEP_SHORT[kind]}
@@ -531,9 +560,7 @@ function Result({
 }) {
   const stumbles = AREA_STEP_KINDS.filter((kind) => errors[kind] > 0);
   const history =
-    record !== null && record.sets >= 2
-      ? weakness(record, AREA_STEP_KINDS, AREA_ADVICE_PRIORITY)
-      : null;
+    record !== null && record.sets >= 2 ? weakness(record, AREA_STEP_KINDS, AREA_ADVICE_PRIORITY) : null;
 
   const worst = history
     ? (history.kind as AreaStepKind)
@@ -551,9 +578,7 @@ function Result({
 
         {stumbles.length > 0 ? (
           <div className="mb-6 rounded-xl bg-muted/60 px-4 py-3 text-left">
-            <p className="mb-2 text-center text-xs font-bold text-muted-foreground">
-              とまった ところ
-            </p>
+            <p className="mb-2 text-center text-xs font-bold text-muted-foreground">とまった ところ</p>
             <ul className="space-y-1 text-sm">
               {stumbles.map((kind) => (
                 <li key={kind} className="flex justify-between gap-3">
@@ -583,7 +608,7 @@ function Result({
 
         <FinishActions onRestart={onRestart} />
 
-        <p className="mt-6 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
           きろくはこの端末のブラウザにだけ保存されます。
         </p>
       </CardContent>

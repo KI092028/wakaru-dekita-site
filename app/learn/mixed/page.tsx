@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { MixedGame } from "@/components/mixed/mixed-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/mixed", {
   title: "仮分数・帯分数 | わかる・できる",
   description:
     "7/3 と 2と1/3 が同じ大きさであることを、帯の図で確かめながら変換する練習。どちらの向きも同じ絵で見ます。登録不要・完全無料。",
-};
+});
 
 export default function MixedPage() {
   return (

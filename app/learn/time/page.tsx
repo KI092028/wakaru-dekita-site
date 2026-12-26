@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { ClockGame } from "@/components/clock/clock-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/time", {
   title: "時こく・時間 | わかる・できる",
   description:
     "時計の針を自分で回して、「10時40分の30分後」を通ってみる練習。長い針が12をこえると短い針も次の時に入るので、時のくり上がりが目で見えます。登録不要・完全無料。",
-};
+});
 
 export default function TimePage() {
   return (

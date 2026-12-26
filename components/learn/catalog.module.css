@@ -1068,3 +1068,12 @@
     outline-color: Highlight;
   }
 }
+@media print {
+  .sheet {display:block;background:white}
+  .sheet > .header,.sheet > .footer {display:none!important}
+}
+
+/* 背景と文字の色を同時に切り替え、選択直後の一瞬も読める状態に保つ。 */
+.sheet main button:is([aria-pressed], [class~="bg-primary"]) {
+  transition-property: transform, border-color;
+}

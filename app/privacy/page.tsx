@@ -1,6 +1,14 @@
+import { pageMetadata } from "@/lib/page-metadata";
+import styles from "@/components/layout/reading.module.css";
+import { RecordNotice } from "@/components/record/record-notice";
 import Link from "next/link";
 
 import { storedItems } from "@/lib/storage/keys";
+
+export const metadata = pageMetadata("/privacy", {
+  title: "プライバシーポリシー | わかる・できる",
+  description: "学習記録と原稿用紙の下書きが残る場所、対象教材、確認と削除の方法について説明します。",
+});
 
 /**
  * 保存しているものの一覧は `lib/storage/keys.ts` から作る。
@@ -9,7 +17,7 @@ import { storedItems } from "@/lib/storage/keys";
  */
 export default function PrivacyPage() {
   return (
-    <main className="flex-1 mx-auto max-w-3xl px-6 py-16">
+    <main id="main" tabIndex={-1} className={styles.page}>
       <h1 className="mb-8 text-3xl font-bold">プライバシーポリシー</h1>
       <div className="space-y-8 text-muted-foreground">
         <section>
@@ -24,30 +32,30 @@ export default function PrivacyPage() {
           <p>
             学習の記録は、お使いの端末のブラウザ内（localStorage）にのみ保存します。
             この記録がサーバーや外部に送信されることはありません。
-            記録するのは学習に関する情報のみで、氏名や連絡先など個人を特定する情報は一切扱いません。
+            原稿用紙は下書きの本文と用紙の向きも保存します。氏名や連絡先などの個人情報は書き込まないでください。
           </p>
-
-          <p className="mb-2 mt-4 font-medium text-foreground">保存している内容</p>
-          <ul className="space-y-1.5">
+          <RecordNotice />
+          <h3>保存している内容（{storedItems.length}教材）</h3>
+          <ul className={styles.list}>
             {storedItems.map((item) => (
-              <li key={item.key} className="text-sm">
-                <span className="font-medium text-foreground">{item.label}</span>
-                <span className="mx-1.5">…</span>
+              <li key={item.key}>
+                <strong>{item.label}</strong>
                 <span>{item.what}</span>
               </li>
             ))}
           </ul>
-
           <p className="mt-4">
-            記録は端末・ブラウザごとに保存されるため、別の端末では引き継がれません。
-            ブラウザの設定でデータを削除した場合や、閲覧履歴の消去を行った場合には記録も消えます。
+            同じ端末で同じブラウザのプロフィールを使う人は、記録や下書きを見ることができます。別の端末には引き継がれません。サイトデータを削除すると、記録と下書きも消えます。
           </p>
-          <p className="mt-3">
-            保存されている記録は
-            <Link href="/record" className="mx-1 font-medium text-primary underline-offset-4 hover:underline">
+          <p>
+            <Link prefetch={false} href="/record">
               じぶんの記録
             </Link>
-            のページで確認でき、単元ごとにも、まとめても削除できます。
+            から、教材ごとに、またはまとめて削除できます。
+          </p>
+          <h3 className="mt-4">表示と移動のための情報</h3>
+          <p>
+            文字の大きさはタブごとに一時保存します（sessionStorage）。教材一覧の絞り込み条件は、一覧に戻るためにURLやブラウザの履歴に残ります。学習記録の削除とは別に管理されます。
           </p>
         </section>
         <section>
@@ -59,9 +67,7 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2 className="mb-3 text-xl font-semibold text-foreground">ポリシーの変更</h2>
-          <p>
-            本ポリシーは予告なく変更する場合があります。変更後のポリシーはこのページに掲載されます。
-          </p>
+          <p>本ポリシーは予告なく変更する場合があります。変更後のポリシーはこのページに掲載されます。</p>
         </section>
       </div>
     </main>

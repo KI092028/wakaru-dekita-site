@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { ManuscriptEditor } from "@/components/manuscript/manuscript-editor";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/manuscript", {
   title: "原稿用紙 | わかる・できる",
   description:
     "縦15マス×横20マス（300字づめ）の原稿用紙に、打った文章がそのまま入ります。文字数のカウント、縦書き・横書きの切りかえ、A4での印刷ができます。登録不要・完全無料。",
-};
+});
 
 export default function ManuscriptPage() {
   return (

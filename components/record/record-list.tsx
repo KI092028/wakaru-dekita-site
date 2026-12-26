@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import styles from "@/components/layout/reading.module.css";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -13,9 +14,7 @@ import { summarize, type Summary } from "@/lib/storage/summary";
  *
  * ## なぜ1か所にまとめるか
  *
- * 記録は単元ごとにばらばらの場所に入っていて、いま10か所ある。
- * どこに何が残っているのか、**使っている本人がいちばん分からない。**
- * 単元が増えるほどひどくなるので、増える前に窓を1つ作っておく。
+ * 保存方法が異なる教材の記録と下書きを、登録済みのキーごとに表示する。
  *
  * ## 消せるようにしておく
  *
@@ -52,29 +51,33 @@ export function RecordList() {
 
   if (rows.length === 0) {
     return (
-      <Card>
-        <CardContent className="py-12 text-center">
-          <p className="mb-6 text-muted-foreground">
-            この端末には まだ 記録が ありません。
-            <br />
-            どれか ひとつ やってみると、ここに たまっていきます。
-          </p>
-          <Button asChild>
-            <Link href="/learn">たんげんを えらぶ</Link>
-          </Button>
-        </CardContent>
-      </Card>
+      <div className={styles.box}>
+        <p className="mb-4">
+          このブラウザには まだ 記録が ありません。
+          <br />
+          「九九」で れんしゅうすると、覚えた マスの 数が ここで 見られるよ。
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link prefetch={false} href="/learn/times-table" className={styles.primary}>
+            九九を やってみる
+          </Link>
+          <Link prefetch={false} href="/learn" className={styles.back}>
+            たんげんを えらぶ
+          </Link>
+        </div>
+      </div>
     );
   }
 
   return (
     <div>
-      <div className="space-y-3">
+      <div className={`${styles.rows} space-y-3`}>
         {rows.map(({ item, summary }) => (
           <Card key={item.key}>
             <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
               <div className="min-w-0 flex-1">
                 <Link
+                  prefetch={false}
                   href={`/learn/${item.slug}`}
                   className="text-base font-bold underline-offset-4 hover:text-primary hover:underline"
                 >
@@ -87,14 +90,19 @@ export function RecordList() {
               <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm(`「${item.label}」の 記録を 消します。よろしいですか？`)) {
+                  if (
+                    window.confirm(
+                      `「${item.label}」の ${item.kind === "draft" ? "下書き" : "記録"}を 消します。もとには もどせません。よろしいですか？`
+                    )
+                  ) {
                     clearStored(item.key);
+                    setConfirming(false);
                     reload();
                   }
                 }}
-                className="shrink-0 text-xs text-muted-foreground underline-offset-4 hover:text-danger hover:underline"
+                aria-label={`${item.label}の${item.kind === "draft" ? "下書き" : "記録"}を消す`}
               >
-                この記録を消す
+                {item.kind === "draft" ? "下書きを消す" : "この記録を消す"}
               </button>
             </CardContent>
           </Card>
@@ -105,7 +113,8 @@ export function RecordList() {
         {confirming ? (
           <div>
             <p className="mb-4 text-sm font-bold">
-              {rows.length}この 単元の 記録を、ぜんぶ 消します。もとには もどせません。
+              このブラウザに ある 学習の 記録と 原稿用紙の 下書きを ぜんぶ 消します。もとには
+              もどせません。
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button
@@ -127,7 +136,7 @@ export function RecordList() {
             onClick={() => setConfirming(true)}
             className="text-sm text-muted-foreground underline-offset-4 hover:text-danger hover:underline"
           >
-            この端末の 記録を ぜんぶ 消す
+            記録と 下書きを ぜんぶ 消す
           </button>
         )}
       </div>

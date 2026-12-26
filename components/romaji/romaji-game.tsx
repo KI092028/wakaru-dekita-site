@@ -2,6 +2,12 @@
 
 import { useEffect, useState } from "react";
 
+import type { ReactNode } from "react";
+import type { QuizUnit } from "@/lib/quiz/types";
+import { LessonFrame, LessonStage } from "@/components/learn/lesson-frame";
+import { useStepFocus, useLessonKeys } from "@/components/learn/use-lesson-input";
+import ui from "@/components/learn/practice.module.css";
+import { VOWEL_KEYS, CONSONANT_KEYS } from "@/lib/romaji/table";
 import { Button } from "@/components/ui/button";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,7 +38,7 @@ import type { RomajiEntry } from "@/lib/romaji/table";
 
 type Phase = "typing" | "correct" | "alternate" | "wrong";
 
-export function RomajiGame() {
+export function RomajiGame({ unit, children }: { unit: QuizUnit; children: ReactNode }) {
   const [progress, setProgress] = useState<RomajiProgress | null>(null);
   const [questions, setQuestions] = useState<RomajiEntry[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -62,21 +68,47 @@ export function RomajiGame() {
     setScore(0);
   }
 
-  if (progress === null || questions === null) {
+  const target = useStepFocus(`${index}/${phase}`);
+  const letter = (key: string) => setTyped((t) => (t.length >= 4 ? t : t + key));
+  const erase = () => setTyped((t) => t.slice(0, -1));
+  useLessonKeys((key) => {
+    if (!question || !progress || phase !== "typing") return false;
+    const lower = key.toLowerCase();
+    if (VOWEL_KEYS.includes(lower) || CONSONANT_KEYS.includes(lower)) letter(lower);
+    else if (key === "Backspace") erase();
+    else if (key === "Enter" && typed) commit();
+    else return false;
+    target.current?.focus({ preventScroll: true });
+    return true;
+  });
+
+  function frame(body: ReactNode) {
     return (
-      <Card className="mx-auto max-w-lg">
-        <CardContent className="py-16 text-center text-muted-foreground">
-          もんだいを じゅんびしています…
-        </CardContent>
-      </Card>
+      <LessonFrame
+        unit={unit}
+        onRestart={finished ? undefined : restart}
+        help={
+          <ol>
+            <li>ひらがなを 見て、ローマ字で 入れよう。</li>
+            <li>
+              画面の 文字か キーボードで 入れて、「けってい」か Enter。けすときは「けす」か Backspace。
+            </li>
+            <li>下の ローマ字ひょうで、おぼえた 字を たしかめよう。</li>
+          </ol>
+        }
+      >
+        {body}
+        {children}
+      </LessonFrame>
     );
   }
-
-  if (finished) {
-    return <Result progress={progress} score={score} onRestart={restart} />;
-  }
-
-  if (question === null) return null;
+  if (!progress || !questions) return frame(<p role="status">もんだいを じゅんびしています…</p>);
+  if (finished || !question)
+    return frame(
+      <div ref={target} tabIndex={-1} className={ui.result}>
+        <Result progress={progress} score={score} onRestart={restart} />
+      </div>
+    );
 
   function commit() {
     if (question === null || progress === null || typed === "") return;
@@ -88,7 +120,9 @@ export function RomajiGame() {
     saveRomajiProgress(next);
 
     if (correct) setScore((n) => n + 1);
-    setNote(result.kind === "correct" ? null : result.kind === "alternate" ? result.note : result.message);
+    setNote(
+      result.kind === "correct" ? null : result.kind === "alternate" ? result.note : result.message
+    );
     setPhase(result.kind === "wrong" ? "wrong" : result.kind);
   }
 
@@ -99,49 +133,58 @@ export function RomajiGame() {
     setNote(null);
   }
 
-  return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
+  return frame(
+    <>
+      <LessonStage
+        status={
+          <div className={ui.status}>
+            <strong>
               {index + 1} / {questions.length} もん目
-            </span>
+            </strong>
             <span>
               おぼえた {masteredCount(progress)} / {TOTAL_KANA} 字
             </span>
           </div>
-
-          <p className="mb-1 text-center text-sm text-muted-foreground">この字を ローマ字で</p>
-          <p className="mb-4 text-center text-6xl font-bold">{question.kana}</p>
-
-          <p
-            className={cn(
-              "mb-4 min-h-[2.5rem] text-center text-4xl font-bold lowercase tracking-widest",
-              phase === "wrong" && "text-danger line-through decoration-2",
-              (phase === "correct" || phase === "alternate") && "text-success",
-              typed === "" && "text-muted-foreground/30"
-            )}
-          >
-            {typed === "" ? "␣" : typed}
-          </p>
-
+        }
+        activity={
+          <div className={ui.board} ref={phase === "typing" ? target : undefined} tabIndex={-1}>
+            <p className={ui.caption}>この字を ローマ字で</p>
+            <h2 className="text-[3.2em]">{question.kana}</h2>
+            <p
+              aria-live="polite"
+              className={cn(
+                "min-h-[1.55em] text-center text-[2em] font-bold lowercase tracking-widest",
+                phase === "wrong" && "text-danger line-through decoration-2",
+                (phase === "correct" || phase === "alternate") && "text-success",
+                typed === "" && "text-muted-foreground"
+              )}
+            >
+              {typed === "" ? "?" : typed}
+            </p>
+          </div>
+        }
+      >
+        <div className={ui.panel} ref={phase !== "typing" ? target : undefined} tabIndex={-1}>
           {phase === "typing" ? (
             <LetterPad
-              onLetter={(letter) => setTyped((t) => (t.length >= 4 ? t : t + letter))}
-              onBackspace={() => setTyped((t) => t.slice(0, -1))}
+              onLetter={letter}
+              onBackspace={erase}
               onSubmit={commit}
               submitEnabled={typed !== ""}
             />
           ) : (
-            <div className="text-center">
+            <div className="text-center" role="status">
               <p
                 className={cn(
                   "mb-2 text-lg font-bold",
                   phase === "wrong" ? "text-danger" : "text-success"
                 )}
               >
-                {phase === "wrong" ? "ざんねん…" : phase === "alternate" ? "それも 正かい！" : "せいかい！"}
+                {phase === "wrong"
+                  ? "ざんねん…"
+                  : phase === "alternate"
+                    ? "それも 正かい！"
+                    : "せいかい！"}
               </p>
               {phase === "wrong" && (
                 <p className="mb-2 text-2xl font-bold lowercase tracking-widest text-success">
@@ -154,18 +197,14 @@ export function RomajiGame() {
               </Button>
             </div>
           )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="py-5">
-          <p className="mb-3 text-center text-xs font-bold text-muted-foreground">
-            ローマ字ひょう（46字）
-          </p>
-          <RomajiTable progress={progress} highlight={question.kana} />
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+      <details className={ui.chart}>
+        <summary>ローマ字ひょう（{TOTAL_KANA}字）</summary>
+        <RomajiTable progress={progress} highlight={question.kana} />
+        <p>✓ は おぼえた 字、● は あと1回だよ。</p>
+      </details>
+    </>
   );
 }
 
@@ -186,8 +225,7 @@ function Result({
         <CardContent className="py-12 text-center">
           <p className="mb-2 text-sm font-medium text-muted-foreground">ローマ字・けっか</p>
           <p className="mb-1 text-5xl font-bold text-primary">
-            {score}{" "}
-            <span className="text-2xl text-foreground">/ {ROMAJI_QUESTION_COUNT} もん</span>
+            {score} <span className="text-2xl text-foreground">/ {ROMAJI_QUESTION_COUNT} もん</span>
           </p>
           <p className="mb-6 text-sm text-muted-foreground">
             おぼえた字は {done} / {TOTAL_KANA}

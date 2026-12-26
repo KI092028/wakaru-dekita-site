@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { MultiplyGame } from "@/components/multiply/multiply-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/column-multiply", {
   title: "かけ算のひっ算 | わかる・できる",
   description:
     "小学3〜4年生向け、かけ算のひっ算を無料でれんしゅうできます。九九・くり上がり・2だんめをひとつ左にずらす、という手順を1手ずつ進められます。",
-};
+});
 
 export default function ColumnMultiplyPage() {
   return (

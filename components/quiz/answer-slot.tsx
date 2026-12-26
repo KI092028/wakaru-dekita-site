@@ -75,6 +75,7 @@ export function AnswerSlot({ input, phase, onSelectSlot }: Props) {
       <button
         type="button"
         aria-label="ぶんし"
+        aria-pressed={active === "numerator"}
         disabled={!editable}
         onClick={() => onSelectSlot("numerator")}
         className={cn(
@@ -91,6 +92,7 @@ export function AnswerSlot({ input, phase, onSelectSlot }: Props) {
       <button
         type="button"
         aria-label="ぶんぼ"
+        aria-pressed={active === "denominator"}
         disabled={!editable}
         onClick={() => onSelectSlot("denominator")}
         className={cn(

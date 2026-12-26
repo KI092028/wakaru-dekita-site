@@ -34,7 +34,7 @@ export function LetterPad({ onLetter, onBackspace, onSubmit, submitEnabled, disa
   return (
     <div className="space-y-2.5">
       <div>
-        <p className="mb-1 text-center text-[11px] font-bold text-muted-foreground">ぼいん</p>
+        <p className="mb-1 text-center text-[.88em] font-bold text-muted-foreground">ぼいん</p>
         <div className="grid grid-cols-5 gap-2">
           {VOWEL_KEYS.map((letter) => (
             <button
@@ -51,7 +51,7 @@ export function LetterPad({ onLetter, onBackspace, onSubmit, submitEnabled, disa
       </div>
 
       <div>
-        <p className="mb-1 text-center text-[11px] font-bold text-muted-foreground">しいん</p>
+        <p className="mb-1 text-center text-[.88em] font-bold text-muted-foreground">しいん</p>
         {/* 6列だと1つ43px。母音と同じ5列にそろえる（並びも読みやすくなる） */}
         <div className="grid grid-cols-5 gap-2">
           {CONSONANT_KEYS.map((letter) => (

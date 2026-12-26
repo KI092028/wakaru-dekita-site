@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
+import styles from "@/components/layout/reading.module.css";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/terms", {
   title: "利用規約 | わかる・できる",
   description:
     "「わかる・できる」の利用規約。学校の授業と家庭での学習には、申請や連絡なしで自由に使っていただけます。",
-};
+});
 
 /**
  * 利用規約。
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
  */
 export default function TermsPage() {
   return (
-    <main className="flex-1 mx-auto max-w-3xl px-6 py-16">
+    <main id="main" tabIndex={-1} className={styles.page}>
       <h1 className="mb-8 text-3xl font-bold">利用規約</h1>
       <div className="space-y-8 text-muted-foreground">
         <section>
@@ -33,16 +34,15 @@ export default function TermsPage() {
           </p>
           <p className="mt-3 leading-relaxed">
             できることの範囲は{" "}
-            <Link href="/teachers/use" className="font-medium text-primary underline underline-offset-4">
+            <Link prefetch={false} href="/teachers/use" className="font-medium text-primary underline underline-offset-4">
               授業での利用について
             </Link>{" "}
             にまとめています。
           </p>
           <p className="mt-3 leading-relaxed">
             有償の教材・書籍への転載や、サイトの内容をまとめて別のサイト・教材として
-            公開することは、お受けする窓口が用意できていないため、現在はお断りしています
-            （
-            <Link href="/contact" className="font-medium text-primary underline underline-offset-4">
+            公開することは、お受けする窓口が用意できていないため、現在はお断りしています （
+            <Link prefetch={false} href="/contact" className="font-medium text-primary underline underline-offset-4">
               お問い合わせ
             </Link>
             ）。

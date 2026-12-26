@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { RoundGame } from "@/components/round/round-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/rounding", {
   title: "がい数（四捨五入） | わかる・できる",
   description:
     "「百の位までのがい数」で、どの位を見ればよいかを自分でタップして決める練習。位の名前を数字のすぐ下に置いてあります。登録不要・完全無料。",
-};
+});
 
 export default function RoundingPage() {
   return (

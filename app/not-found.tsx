@@ -1,6 +1,13 @@
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import styles from "@/components/layout/reading.module.css";
+export const metadata = {
+  title: "ページが見つかりません | わかる・できる",
+  robots: { index: false, follow: false },
+  openGraph: null,
+  twitter: null,
+  alternates: { canonical: null },
+};
 
 /**
  * 見つからなかったときのページ。
@@ -14,24 +21,20 @@ import { Button } from "@/components/ui/button";
  */
 export default function NotFound() {
   return (
-    <main className="flex flex-1 items-center justify-center px-6 py-24">
-      <div className="max-w-md text-center">
-        <p className="mb-4 text-sm font-bold text-primary">404</p>
-        <h1 className="mb-4 text-3xl font-bold">ページが 見つかりません</h1>
-        <p className="mb-8 text-muted-foreground">
-          さがしていた ページは、名前が 変わったか、なくなったのかもしれません。
-          <br />
-          たんげんの 一覧から さがしてみてください。
-        </p>
-        <div className="flex flex-wrap justify-center gap-3">
-          <Button asChild size="lg">
-            <Link href="/learn">たんげんを えらぶ</Link>
-          </Button>
-          <Button variant="outline" size="lg" asChild>
-            <Link href="/">ホームへ もどる</Link>
-          </Button>
+    <main id="main" tabIndex={-1} className={styles.page}>
+      <section className="text-center">
+        <p>404</p>
+        <h1>ページが 見つかりません</h1>
+        <p>教材の 一覧から、教科や 学年を えらんで さがしてみてね。</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link prefetch={false} className={styles.primary} href="/learn">
+            たんげんを えらぶ
+          </Link>
+          <Link prefetch={false} className={styles.back} href="/">
+            ホームへ もどる
+          </Link>
         </div>
-      </div>
+      </section>
     </main>
   );
 }

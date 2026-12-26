@@ -404,3 +404,10 @@ export function unitOfDay(date: Date): QuizUnit {
   );
   return units[((days % units.length) + units.length) % units.length];
 }
+
+/** 教材の見出しと一覧で同じ登録データを使う。 */
+export function lessonUnit<S extends string>(slug: S): QuizUnit & { slug: S } {
+  const unit = availableUnits().find((entry) => entry.slug === slug);
+  if (!unit) throw new Error(`教材が見つかりません: ${slug}`);
+  return { ...unit, slug };
+}

@@ -27,6 +27,8 @@ export const FORMATION_LABEL: Record<Formation, string> = {
 export type RecActivity = {
   slug: string;
   name: string;
+  group: string;
+  aim: string;
   /** 一覧に出す1行。何をする遊びかが分かること */
   summary: string;
   /** 説明込みの所要時間の目安（分）。上限を書く */

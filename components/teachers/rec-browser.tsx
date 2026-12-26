@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import styles from "@/components/layout/reading.module.css";
+import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";
 import {
@@ -59,7 +60,7 @@ function Chips<T extends string | number>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
       <span className="w-16 shrink-0 text-xs font-bold text-muted-foreground">{label}</span>
       {options.map((option) => (
         <button
@@ -75,6 +76,7 @@ function Chips<T extends string | number>({
               : "border-input bg-background hover:border-primary hover:bg-primary/5"
           )}
         >
+          {option.value === value && <span aria-hidden="true">✓　</span>}
           {option.label}
         </button>
       ))}
@@ -84,9 +86,7 @@ function Chips<T extends string | number>({
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-      {children}
-    </span>
+    <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{children}</span>
   );
 }
 
@@ -95,6 +95,26 @@ export function RecBrowser({ activities }: { activities: RecActivity[] }) {
   const [volume, setVolume] = useState<Volume | "all">("all");
   const [formation, setFormation] = useState<Formation | "all">("all");
   const [noMaterials, setNoMaterials] = useState(false);
+
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setTime(TIME_OPTIONS.find((o) => String(o.value) === params.get("time"))?.value ?? "all");
+    setVolume(VOLUME_OPTIONS.find((o) => o.value === params.get("volume"))?.value ?? "all");
+    setFormation(FORMATION_OPTIONS.find((o) => o.value === params.get("formation"))?.value ?? "all");
+    setNoMaterials(params.get("materials") === "none");
+    setReady(true);
+  }, []);
+  const params = new URLSearchParams();
+  if (time !== "all") params.set("time", String(time));
+  if (volume !== "all") params.set("volume", volume);
+  if (formation !== "all") params.set("formation", formation);
+  if (noMaterials) params.set("materials", "none");
+  const query = params.toString() ? `?${params}` : "";
+  useEffect(() => {
+    if (ready && location.search !== query)
+      history.replaceState(history.state, "", location.pathname + query + location.hash);
+  }, [ready, query]);
 
   const visible = activities
     .filter((a) => (time === "all" ? true : a.minutes <= time))
@@ -125,20 +145,20 @@ export function RecBrowser({ activities }: { activities: RecActivity[] }) {
             aria-pressed={noMaterials}
             className={cn(
               // 44px は指で押せる下限。py だけで高さを作ると文字の大きさに引きずられる
-            "inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm transition-colors",
+              "inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm transition-colors",
               noMaterials
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-input bg-background hover:border-primary hover:bg-primary/5"
             )}
           >
-            準備なしだけ
+            {noMaterials && <span aria-hidden="true">✓　</span>}準備なしだけ
           </button>
         </div>
       </div>
 
       <p className="mb-4 text-sm text-muted-foreground">
-        {visible.length} 件
-        {visible.length !== activities.length && (
+        <span role="status">{visible.length} 件</span>
+        {query !== "" && (
           <button type="button" onClick={reset} className="ml-3 underline print:hidden">
             条件を外す
           </button>
@@ -150,11 +170,12 @@ export function RecBrowser({ activities }: { activities: RecActivity[] }) {
           条件に合うものがありません。どれかの条件をゆるめてみてください。
         </p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className={styles.cards}>
           {visible.map((activity) => (
             <li key={activity.slug}>
               <Link
-                href={`/teachers/rec/${activity.slug}`}
+                prefetch={false}
+                href={`/teachers/rec/${activity.slug}${query}`}
                 className="block h-full rounded-2xl border bg-white p-5 transition-shadow hover:shadow-md"
               >
                 <h2 className="mb-1 text-lg font-bold">{activity.name}</h2>
@@ -165,6 +186,7 @@ export function RecBrowser({ activities }: { activities: RecActivity[] }) {
                   <Badge>{FORMATION_LABEL[activity.formation]}</Badge>
                   <Badge>{materialsLabel(activity)}</Badge>
                   <Badge>{gradesLabel(activity)}</Badge>
+                  <Badge>{activity.group}</Badge>
                 </div>
               </Link>
             </li>

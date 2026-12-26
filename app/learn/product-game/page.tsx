@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { availableUnits } from "@/lib/quiz/units";
 import { ProductGame } from "@/components/product/product-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/product-game", {
   title: "かけ算じんとり（2人であそぶ） | わかる・できる",
   description:
     "1台を2人で。こまを1つ動かして、2つの数のかけ算の答えのマスを取る。たて・よこ・ななめに4つならべたら勝ち。登録不要・完全無料。",
-};
+});
 
 export default function ProductGamePage() {
   const unit = availableUnits().find((entry) => entry.slug === "product-game");

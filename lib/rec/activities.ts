@@ -4,13 +4,15 @@ import type { RecActivity } from "./types";
  * 掲載する学級レク。
  *
  * 載せる条件は次の5つをすべて満たすこと（→ docs/class-rec-spec.md 2.3）。
- * 5分以内 / 準備物は黒板まで / 教室で成立 / 説明が30秒 / 人数がぶれても回る。
+ * 5分以内 / 準備物は各活動に明記 / 教室で成立 / 説明が30秒 / 人数がぶれても回る。
  *
  * 数を増やすことは目的にしない。条件を満たさないものは、有名な遊びでも載せない。
  */
 export const recActivities: RecActivity[] = [
   {
     slug: "atodashi-janken",
+    group: "学級全体",
+    aim: "相手の手を見て、出す手を切り替える。",
     name: "後出しじゃんけん（負ける手）",
     summary: "教師の手に、後出しでわざと負ける手を出す。頭の切り替えの遊び。",
     minutes: 2,
@@ -37,6 +39,8 @@ export const recActivities: RecActivity[] = [
   },
   {
     slug: "multiples-clap",
+    group: "学級全体",
+    aim: "数を順に追いながら、3の倍数を見つける。",
     name: "3の倍数で手をたたく",
     summary: "順に数を言い、3の倍数のときだけ数を言わずに手をたたく。",
     minutes: 3,
@@ -64,6 +68,8 @@ export const recActivities: RecActivity[] = [
   },
   {
     slug: "clap-relay",
+    group: "学級全体・列別",
+    aim: "隣の人の動きを見て、拍手のタイミングを合わせる。",
     name: "拍手まわし",
     summary: "拍手を1つずつ隣へ回し、一周のタイムを計る。声を出さない。",
     minutes: 3,
@@ -88,6 +94,8 @@ export const recActivities: RecActivity[] = [
   },
   {
     slug: "count-together",
+    group: "学級全体",
+    aim: "周りの声を聞き、自分が話すタイミングを考える。",
     name: "せーので数える",
     summary: "順番を決めずに全員で1から数える。声が重なったらやり直し。",
     minutes: 3,
@@ -111,6 +119,8 @@ export const recActivities: RecActivity[] = [
   },
   {
     slug: "number-guess",
+    group: "学級全体",
+    aim: "手がかりを使って数の範囲を絞る。",
     name: "数当て（1〜100）",
     summary: "教師が決めた数を当てる。返すのは「もっと大きい／小さい」だけ。",
     minutes: 3,
@@ -136,6 +146,8 @@ export const recActivities: RecActivity[] = [
   },
   {
     slug: "count-to-31",
+    group: "2人組",
+    aim: "相手が言った数に応じて、次の手を考える。",
     name: "31ゲーム",
     summary: "ペアで交互に1〜3個ずつ数え、31を言った方が負け。",
     minutes: 3,
@@ -151,7 +163,7 @@ export const recActivities: RecActivity[] = [
       "31を言った方が負け",
     ],
     tips: [
-      "必勝法があります。30、26、22…と4つおきの数を相手に言わせる形に持ち込めば勝てます",
+      "先手は最初に「1、2」と言います。相手が言った個数と合わせて4個になるように返し、自分の番を6、10、14、18、22、26、30で終えると、相手が31を言うことになります",
       "先に教えないこと。何回かやったあとで問いかけると、自分で探し始めます",
     ],
     cautions: ["ペアの力差が大きいと一方的になります。3回やったら相手を替えると平らになります"],
@@ -160,6 +172,8 @@ export const recActivities: RecActivity[] = [
   },
   {
     slug: "common-points",
+    group: "2人組",
+    aim: "相手の話を聞いて、共通点を見つける。",
     name: "共通点さがし",
     summary: "隣の子と話して、2人の共通点を制限時間内に見つける。",
     minutes: 3,
@@ -184,8 +198,10 @@ export const recActivities: RecActivity[] = [
   },
   {
     slug: "no-overlap",
+    group: "学級全体",
+    aim: "同じお題からいろいろな答えを考える。",
     name: "かぶらせない",
-    summary: "お題に対して、他の人とかぶらない答えを書く。少数派が勝ち。",
+    summary: "お題に対して、他の人とかぶらない答えを書く。誰とも重ならなければ勝ち。",
     minutes: 5,
     volume: "normal",
     formation: "seated",
@@ -207,6 +223,8 @@ export const recActivities: RecActivity[] = [
   },
   {
     slug: "true-or-false",
+    group: "学級全体",
+    aim: "問いをよく聞いて、自分の考えを動作で示す。",
     name: "○×クイズ",
     summary: "立つ／座るで答える。問題はその場で作れる。",
     minutes: 5,
@@ -232,6 +250,8 @@ export const recActivities: RecActivity[] = [
   },
   {
     slug: "silent-line-up",
+    group: "学級全体・列別",
+    aim: "声を使わずに順番を伝え合う。",
     name: "声を出さずに並ぶ",
     summary: "一言もしゃべらずに、誕生日順などに並ぶ。身振りだけで伝え合う。",
     minutes: 5,

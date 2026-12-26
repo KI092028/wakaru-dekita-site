@@ -1,3 +1,6 @@
+import { pageMetadata } from "@/lib/page-metadata";
+import styles from "@/components/layout/reading.module.css";
+import { RecActions } from "@/components/teachers/rec-actions";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,10 +35,10 @@ export function generateMetadata({ params }: Props): Metadata {
   const activity = findActivity(params.slug);
   if (!activity) return {};
 
-  return {
+  return pageMetadata(`/teachers/rec/${activity.slug}`, {
     title: `${pageTitle(activity)} | わかる・できる`,
     description: `${activity.summary} 所要時間の目安は${activity.minutes}分、${materialsLabel(activity)}、${FORMATION_LABEL[activity.formation]}でできます。対象は${gradesLabel(activity)}。`,
-  };
+  });
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -56,6 +59,7 @@ export default function RecDetailPage({ params }: Props) {
     : undefined;
 
   const conditions = [
+    { label: "人数", value: activity.group },
     { label: "時間", value: `〜${activity.minutes}分` },
     { label: "声", value: VOLUME_LABEL[activity.volume] },
     { label: "隊形", value: FORMATION_LABEL[activity.formation] },
@@ -64,18 +68,12 @@ export default function RecDetailPage({ params }: Props) {
   ];
 
   return (
-    <main className="flex-1 bg-muted/30 py-12 print:bg-white print:py-0">
-      <article className="mx-auto max-w-2xl px-6">
-        <Link
-          href="/teachers/rec"
-          className="mb-6 -mx-1 inline-block px-1 py-3 text-sm text-muted-foreground transition-colors hover:text-foreground print:hidden"
-        >
-          ← 学級レク一覧に戻る
-        </Link>
-
+    <main id="main" tabIndex={-1} className={styles.page}>
+      <article>
+        <RecActions />
         <h1 className="mb-4 text-2xl font-bold sm:text-3xl">{activity.name}</h1>
 
-        <dl className="mb-8 grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl border bg-white p-4 text-sm sm:grid-cols-5">
+        <dl className={styles.facts}>
           {conditions.map(({ label, value }) => (
             <div key={label}>
               <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -84,7 +82,10 @@ export default function RecDetailPage({ params }: Props) {
           ))}
         </dl>
 
-        <Section title="どんな遊びか">
+        <Section title="ねらいと遊び方の概要">
+          <p>
+            <strong>{activity.aim}</strong>
+          </p>
           <p className="leading-relaxed text-muted-foreground">{activity.description}</p>
         </Section>
 
@@ -124,11 +125,10 @@ export default function RecDetailPage({ params }: Props) {
 
         {related && (
           <p className="rounded-2xl border border-primary/30 bg-white p-4 text-sm print:hidden">
-            このレクは算数と地続きです。
-            <Link href={`/learn/${related.slug}`} className="font-bold text-primary underline">
-              {related.title}のドリル
+            関連する教材　
+            <Link prefetch={false} href={`/learn/${related.slug}`} className="font-bold text-primary underline">
+              {related.title}
             </Link>
-            もあります。
           </p>
         )}
       </article>

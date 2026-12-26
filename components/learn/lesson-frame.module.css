@@ -191,6 +191,7 @@
   }
   .toolbar h1 {
     font-size: 1.33em;
+    text-wrap: balance;
   }
   .pill {
     font-size: 0.83em;

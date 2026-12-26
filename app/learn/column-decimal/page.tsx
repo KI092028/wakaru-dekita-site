@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { ColumnGame } from "@/components/column/column-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/column-decimal", {
   title: "小数のたし算・ひき算のひっ算 | わかる・できる",
   description:
     "小学4年生向け、小数のたし算・ひき算のひっ算を無料でれんしゅうできます。けたをそろえて0を書き足す、答えの小数点を打つ、という手順を1手ずつ進められます。",
-};
+});
 
 export default function ColumnDecimalPage() {
   return (

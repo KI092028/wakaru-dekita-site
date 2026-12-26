@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { RateGame } from "@/components/rate/rate-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/per-unit", {
   title: "単位量あたりの大きさ | わかる・できる",
   description:
     "小学5年生向け、単位量あたりの大きさを無料でれんしゅうできます。二重数直線のしるしを動かして「1つ分にそろえる」ことから始め、こみぐあい・こさ・速さをくらべます。差でくらべる考え方から抜け出すための問題を入れています。",
-};
+});
 
 export default function PerUnitPage() {
   return (

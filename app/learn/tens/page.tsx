@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { TensGame } from "@/components/tens/tens-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/tens", {
   title: "10のなかま | わかる・できる",
   description:
     "「7といくつで10？」を、10のわくを見ながら速く。9つしかないので全部おぼえきれます。くり上がり・くり下がりの土台。登録不要・完全無料。",
-};
+});
 
 export default function TensPage() {
   return (

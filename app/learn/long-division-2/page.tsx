@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { LongDivisionGame } from "@/components/division/long-division-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/long-division-2", {
   title: "わり算のひっ算（2けたでわる） | わかる・できる",
   description:
     "小学4年生向け、2けたでわるわり算のひっ算を無料でれんしゅうできます。わる数をがい数にして仮の商の見当をつけ、合わなければ1つ増減する手順を1手ずつ進められます。",
-};
+});
 
 export default function LongDivisionTwoDigitPage() {
   return (
@@ -21,7 +21,7 @@ export default function LongDivisionTwoDigitPage() {
         </p>
         <p className="mb-10 text-center text-xs text-muted-foreground">
           1けたでわるひっ算が まだのときは{" "}
-          <Link href="/learn/long-division" className="font-bold text-primary underline">
+          <Link prefetch={false} href="/learn/long-division" className="font-bold text-primary underline">
             こちら
           </Link>
           から

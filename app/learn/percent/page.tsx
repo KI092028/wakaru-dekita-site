@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { PercentGame } from "@/components/percent/percent-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/percent", {
   title: "割合・百分率 | わかる・できる",
   description:
     "5年生の割合を、式ではなく数直線で。もとにする量を自分で見つけ、その上に100%を置くと割合の目もりが生まれます。「10%増量」が100%より右にあることも目で見えます。登録不要・完全無料。",
-};
+});
 
 export default function PercentPage() {
   return (

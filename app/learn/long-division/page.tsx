@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { LongDivisionGame } from "@/components/division/long-division-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/long-division", {
   title: "わり算のひっ算 | わかる・できる",
   description:
     "小学3〜4年生向け、1けたでわるわり算のひっ算を無料でれんしゅうできます。たてる・かける・ひく・おろすを1手ずつ進めながら、どこでつまずいているかが分かります。",
-};
+});
 
 export default function LongDivisionPage() {
   return (

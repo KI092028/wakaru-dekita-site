@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { FracDivGame } from "@/components/fracdiv/fracdiv-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/fraction-divide", {
   title: "分数のわり算（なぜひっくり返してかけるのか） | わかる・できる",
   description:
     "÷(4/5) は「4でわって5をかける」。二重数直線の上で2手に分けると、ひっくり返してかける理由がそのまま見えます。登録不要・完全無料。",
-};
+});
 
 export default function FractionDividePage() {
   return (

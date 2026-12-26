@@ -391,7 +391,7 @@ function Result({
             {tip.unit && (
               <>
                 <br />
-                <Link href={`/learn/${tip.unit}`} className="font-bold text-primary underline">
+                <Link prefetch={false} href={`/learn/${tip.unit}`} className="font-bold text-primary underline">
                   {UNIT_TITLE[tip.unit]}のれんしゅうへ
                 </Link>
               </>

@@ -2,19 +2,18 @@
 
 import { useEffect, useState } from "react";
 
+import type { ReactNode } from "react";
+import type { QuizUnit } from "@/lib/quiz/types";
+import { LessonFrame, LessonStage } from "@/components/learn/lesson-frame";
+import { useStepFocus } from "@/components/learn/use-lesson-input";
+import ui from "@/components/learn/practice.module.css";
+import styles from "./geo.module.css";
 import { Button } from "@/components/ui/button";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { JapanMap, MapLegend, RegionZoomBar } from "@/components/geo/japan-map";
-import { cn } from "@/lib/utils";
 
-import {
-  REGIONS,
-  REGION_LABEL,
-  fullName,
-  type Prefecture,
-  type Region,
-} from "@/lib/geo/prefectures";
+import { REGIONS, REGION_LABEL, fullName, type Prefecture, type Region } from "@/lib/geo/prefectures";
 import {
   MODE_ASK,
   answerNote,
@@ -31,10 +30,8 @@ import {
   loadGeoProgress,
   type GeoMode,
   masteredCount,
-  nearMasteryCount,
   recordGeoAnswer,
   saveGeoProgress,
-  totalOf,
   type GeoProgress,
 } from "@/lib/geo/progress";
 
@@ -63,9 +60,11 @@ type Props = {
    * 記録だけは別に持つ（→ lib/geo/progress.ts）。
    */
   mode?: GeoMode;
+  unit: QuizUnit;
+  children: ReactNode;
 };
 
-export function GeoGame({ mode = "prefecture" }: Props = {}) {
+export function GeoGame({ mode = "prefecture", unit, children }: Props) {
   const [progress, setProgress] = useState<GeoProgress | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
   const [questions, setQuestions] = useState<GeoQuestion[] | null>(null);
@@ -95,17 +94,43 @@ export function GeoGame({ mode = "prefecture" }: Props = {}) {
   // 記録の読み出しは描画後（静的書き出しなので、初回描画と食い違わせない）
   useEffect(() => {
     setProgress(loadGeoProgress(mode));
-  }, []);
-
-  if (progress === null) {
+  }, [mode]);
+  const target = useStepFocus(`${phase}/${index}/${zoom ?? ""}`);
+  function frame(content: ReactNode) {
     return (
-      <Card className="mx-auto max-w-lg">
-        <CardContent className="py-16 text-center text-muted-foreground">
-          じゅんびしています…
-        </CardContent>
-      </Card>
+      <LessonFrame
+        unit={unit}
+        onRestart={phase === "asking" || phase === "judged" ? () => setPhase("choosing") : undefined}
+        help={
+          <ol>
+            <li>
+              {mode === "capital"
+                ? "市の 名前を 見て、どの 都道府県の 県庁所在地か 考えよう。"
+                : "名前を 見て、地図の 上で さがそう。"}
+            </li>
+            <li>全国の ときは、まず 地方を えらんで 大きくしよう。地図の 上が 北だよ。</li>
+            <li>場所を タップ。Tabで 場所を えらび、Enterか スペースで 決めても いいよ。</li>
+            <li>
+              まちがえたら、ヒントを 見て もう一度。2回 れんぞくで 正解すると「おぼえた」になるよ。
+            </li>
+          </ol>
+        }
+      >
+        {content}
+        {children}
+        <p className={styles.credit}>
+          白地図は{" "}
+          <a href="https://github.com/VictorCazanave/svg-maps/tree/master/packages/japan">
+            @svg-maps/japan
+          </a>
+          （Victor Cazanave、<a href="https://mapsvg.com/maps/japan">MapSVG</a> 由来、
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+          ）を使用。配色、地方の拡大、沖縄の別枠、地名表示を加えました。
+        </p>
+      </LessonFrame>
     );
   }
+  if (!progress) return frame(<p role="status">じゅんびしています…</p>);
 
   function start(next: Region | null) {
     if (progress === null) return;
@@ -173,54 +198,52 @@ export function GeoGame({ mode = "prefecture" }: Props = {}) {
   }
 
   if (phase === "choosing") {
-    return <ScopePicker progress={progress} mode={mode} onStart={start} onReset={reset} />;
+    return frame(
+      <div ref={target} tabIndex={-1}>
+        <ScopePicker progress={progress} mode={mode} onStart={start} onReset={reset} />
+      </div>
+    );
   }
 
   if (phase === "finished") {
-    return (
-      <Result
-        progress={progress}
-        mode={mode}
-        region={region}
-        score={score}
-        total={questions?.length ?? 0}
-        masteredAtStart={masteredAtStart}
-        onRetry={() => start(region)}
-        onChangeScope={() => setPhase("choosing")}
-      />
+    return frame(
+      <div ref={target} tabIndex={-1} className={ui.result}>
+        <Result
+          progress={progress}
+          mode={mode}
+          region={region}
+          score={score}
+          total={questions?.length ?? 0}
+          masteredAtStart={masteredAtStart}
+          onRetry={() => start(region)}
+          onChangeScope={() => setPhase("choosing")}
+        />
+      </div>
     );
   }
 
   const correct = verdict?.kind === "correct";
 
-  return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
+  return frame(
+    <LessonStage
+      status={
+        <div ref={phase === "asking" ? target : undefined} tabIndex={-1}>
+          <div className={ui.status}>
+            <strong>
               {index + 1} / {questions?.length} もん目
-            </span>
+            </strong>
             <span>{scopeLabel(region)}</span>
           </div>
-
-          <p className="mb-1 text-center text-sm text-muted-foreground">
-            {region === null && zoom === null
-              ? "まず 地方に よろう。おした ところの 地方が 大きくなります"
-              : "地図の上で さがして タップ"}
-          </p>
-          <p className="mb-4 text-center text-3xl font-bold">
-            {question ? promptFor(question.answer, mode) : ""}
-          </p>
-
-          {/* 出題が全国のときだけ、寄る先をえらべるようにする */}
-          {region === null && (
-            <RegionZoomBar zoom={zoom} onZoom={(next) => phase === "asking" && setZoom(next)} />
-          )}
-
-          {/* 地図だけはカードの左右いっぱいまで広げる。
-              せまい画面では、カードの余白ぶん（48px）がそのまま県の大きさに回る */}
-          <div className="-mx-4 sm:mx-0">
+          <div className={styles.question} aria-live="polite">
+            <h2>{question && promptFor(question.answer, mode)}</h2>
+            <p>{MODE_ASK[mode]}</p>
+          </div>
+        </div>
+      }
+      activity={
+        <div className={ui.board}>
+          <div className={styles.map}>
+            <span className={styles.north}>↑ 北</span>
             <JapanMap
               region={region}
               zoom={zoom}
@@ -229,52 +252,60 @@ export function GeoGame({ mode = "prefecture" }: Props = {}) {
               interactive={phase === "asking"}
               onPick={pick}
               picked={correct ? null : picked}
-              reveal={phase === "judged" ? question?.answer ?? null : null}
+              reveal={phase === "judged" ? (question?.answer ?? null) : null}
             />
           </div>
 
-          <div className="mt-4 min-h-[5.5rem] text-center">
-            {phase === "judged" ? (
-              <>
-                <p className="wd-pop-in mb-1 text-lg font-bold text-success">
-                  {missedHere ? "そこだよ！" : "せいかい！"}
-                </p>
-                <p className="mb-3 text-sm text-muted-foreground">
-                  {question && (answerNote(question.answer, mode) ?? `${REGION_LABEL[question.answer.region]}地方`)}
-                </p>
-                <Button size="lg" onClick={next}>
-                  {index + 1 >= (questions?.length ?? 0) ? "けっかを見る" : "つぎの もんだいへ"}
-                </Button>
-              </>
-            ) : verdict && verdict.kind !== "correct" ? (
-              <>
-                <p className="mb-1 text-lg font-bold text-danger">
-                  {verdict.kind === "sameRegion" ? "ちかい！" : "ちがうよ"}
-                </p>
-                <p className="text-sm font-medium">{verdict.message}</p>
-                <p className="mt-2 text-xs text-muted-foreground">もういちど さがしてみよう</p>
-              </>
-            ) : (
-              <p className="pt-4 text-xs text-muted-foreground">
-                {region === null && zoom === null
-                  ? "だいたいの ところで いいよ。おした 地方が 大きくなります"
-                  : "小さい県は、まわりを 押しても とれるように なっています"}
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="py-4">
           <MapLegend />
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      }
+    >
+      <div className={ui.panel} ref={phase === "judged" ? target : undefined} tabIndex={-1}>
+        <div role="status">
+          {phase === "judged" ? (
+            <>
+              <p className="wd-pop-in mb-1 text-lg font-bold text-success">
+                {missedHere ? "そこだよ！" : "せいかい！"}
+              </p>
+              <p className="mb-3 text-sm text-muted-foreground">
+                {question &&
+                  (answerNote(question.answer, mode) ?? `${REGION_LABEL[question.answer.region]}地方`)}
+              </p>
+              <Button size="lg" onClick={next}>
+                {index + 1 >= (questions?.length ?? 0) ? "けっかを見る" : "つぎの もんだいへ"}
+              </Button>
+            </>
+          ) : verdict && verdict.kind !== "correct" ? (
+            <>
+              <p className="mb-1 text-lg font-bold text-danger">
+                {verdict.kind === "sameRegion" ? "ちかい！" : "ちがうよ"}
+              </p>
+              <p className={ui.hint}>
+                {picked && fullName(picked)}を えらんだね。{verdict.message}
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">もういちど さがしてみよう</p>
+            </>
+          ) : (
+            <p className="pt-4 text-xs text-muted-foreground">
+              {region === null && zoom === null
+                ? "だいたいの ところで いいよ。おした 地方が 大きくなります"
+                : "場所を おそう。Tabで えらんで Enterでも 決められるよ"}
+            </p>
+          )}
+        </div>
+        {phase === "asking" && region === null && (
+          <div className={styles.zoom}>
+            <p className={ui.caption}>
+              {zoom ? "ほかの 地方にも うつれるよ" : "地方を えらんで 大きくしよう"}
+            </p>
+            <RegionZoomBar zoom={zoom} onZoom={setZoom} />
+          </div>
+        )}
+      </div>
+    </LessonStage>
   );
 }
 
-/** どの範囲でやるかを選ぶ。地方ごとの進みぐあいもここに出す。 */
 function ScopePicker({
   progress,
   mode,
@@ -287,105 +318,96 @@ function ScopePicker({
   onReset: () => void;
 }) {
   const scope = (region: Region | null) => poolFor(region, mode);
-  const inScope = (region: Region | null, p: { code: number }) =>
-    scope(region).some((q) => q.code === p.code);
   const countIn = (region: Region | null) =>
     scope(region).filter((p) => progress[String(p.code)]?.mastered).length;
   const all = countIn(null);
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card className="border-primary/30">
-        <CardContent className="py-6">
-          <p className="mb-1 text-center text-sm text-muted-foreground">
-            おぼえた {mode === "capital" ? "県庁所在地" : "都道府県"}
-          </p>
-          <p className="mb-4 text-center text-4xl font-bold text-primary">
-            {all} <span className="text-xl text-foreground">/ {scope(null).length}</span>
-          </p>
-          <JapanMap region={null} progress={progress} interactive={false} />
+    <LessonStage
+      status={
+        <div className={ui.status}>
+          <strong>
+            おぼえた {all} / {scope(null).length}
+          </strong>
+          <span>{mode === "capital" ? "県名と ちがう 18の 道府県" : "47都道府県"}</span>
+        </div>
+      }
+      activity={
+        <div className={ui.board}>
+          <div className={styles.map}>
+            <span className={styles.north}>↑ 北</span>
+            <JapanMap region={null} progress={progress} interactive={false} />
+          </div>
           <div className="mt-3">
             <MapLegend />
           </div>
+        </div>
+      }
+    >
+      <div className={ui.panel}>
+        <h2 className={styles.heading}>どこを れんしゅうする？</h2>
+        <p>
+          {mode === "capital"
+            ? "市の 名前を 見て、どの 都道府県か 当てよう。"
+            : "都道府県の 名前を 見て、地図で さがそう。"}
+        </p>
+        <Button size="lg" className="mb-3 w-full" onClick={() => onStart(null)}>
+          日本全国（{scope(null).length}）
+        </Button>
 
-          {/* 何度もやり直せるように。消えると困る記録なので、1回たしかめる */}
-          {all > 0 && (
-            <div className="mt-4 border-t pt-3 text-center">
-              {confirming ? (
-                <>
-                  <p className="mb-2 text-xs text-danger">
-                    おぼえた {all} 県の きろくを ぜんぶ 消します。もどせません
-                  </p>
-                  <div className="flex justify-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        onReset();
-                        setConfirming(false);
-                      }}
-                    >
-                      消す
-                    </Button>
-                    <Button size="sm" onClick={() => setConfirming(false)}>
-                      やめる
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirming(true)}
-                  className="text-xs text-muted-foreground underline hover:text-danger"
-                >
-                  きろくを ぜんぶ 消して はじめから
-                </button>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="py-6">
-          <h2 className="mb-1 text-center text-sm font-bold">どこを れんしゅうする？</h2>
-          <p className="mb-4 text-center text-xs text-muted-foreground">
-            地方をえらぶと、その地方だけが 大きく出ます
-          </p>
-
-          <Button size="lg" className="mb-3 w-full" onClick={() => onStart(null)}>
-            日本全国（{scope(null).length}）
-          </Button>
-
-          <div className="grid grid-cols-2 gap-2">
-            {REGIONS.map((region) => {
-              const done = countIn(region);
-              const total = scope(region).length;
-              return (
-                <button
-                  key={region}
-                  type="button"
-                  onClick={() => onStart(region)}
-                  className={cn(
-                    "rounded-xl border-2 px-3 py-3 text-left transition-colors",
-                    done === total
-                      ? "border-primary/60 bg-primary/5"
-                      : "border-input hover:border-primary hover:bg-primary/5"
-                  )}
-                >
-                  <span className="block text-sm font-bold">{REGION_LABEL[region]}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {done} / {total}
-                    {done === total && total > 0 && " ぜんぶ おぼえた"}
-                  </span>
-                </button>
-              );
-            })}
+        <div className={styles.regions}>
+          {REGIONS.map((region) => {
+            const done = countIn(region);
+            const total = scope(region).length;
+            return (
+              <button key={region} disabled={total === 0} type="button" onClick={() => onStart(region)}>
+                <span className="block text-sm font-bold">{REGION_LABEL[region]}</span>
+                <span className="text-xs text-muted-foreground">
+                  {done} / {total}
+                  {done === total && total > 0 && " ぜんぶ おぼえた"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {/* 何度もやり直せるように。消えると困る記録なので、1回たしかめる */}
+        {all > 0 && (
+          <div className="mt-4 border-t pt-3 text-center">
+            {confirming ? (
+              <>
+                <p className="mb-2 text-xs text-danger">
+                  このゲームの きろくを ぜんぶ 消します。もどせません
+                </p>
+                <div className="flex justify-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      onReset();
+                      setConfirming(false);
+                    }}
+                  >
+                    消す
+                  </Button>
+                  <Button size="sm" onClick={() => setConfirming(false)}>
+                    やめる
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirming(true)}
+                className="text-xs text-muted-foreground underline hover:text-danger"
+              >
+                きろくを ぜんぶ 消して はじめから
+              </button>
+            )}
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        )}
+      </div>
+    </LessonStage>
   );
 }
 
@@ -420,9 +442,7 @@ function Result({
   return (
     <Card className="mx-auto max-w-lg border-primary/30">
       <CardContent className="py-10 text-center">
-        <p className="mb-2 text-sm font-medium text-muted-foreground">
-          {scopeLabel(region)}・けっか
-        </p>
+        <p className="mb-2 text-sm font-medium text-muted-foreground">{scopeLabel(region)}・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {score} <span className="text-2xl text-foreground">/ {total} もん</span>
         </p>

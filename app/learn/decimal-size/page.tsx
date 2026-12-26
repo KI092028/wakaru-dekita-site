@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { DecimalGame } from "@/components/decimal/decimal-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/decimal-size", {
   title: "小数のかけ算・わり算（大きくなる？小さくなる？） | わかる・できる",
   description:
     "6×0.8は6より小さく、6÷0.8は6より大きい。計算する前に答えの向きを数直線で決めてから計算します。登録不要・完全無料。",
-};
+});
 
 export default function DecimalSizePage() {
   return (

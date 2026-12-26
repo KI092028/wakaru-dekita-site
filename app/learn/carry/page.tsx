@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { SakuraGame } from "@/components/sakura/sakura-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/carry", {
   title: "くり上がり・くり下がり（さくらんぼ計算） | わかる・できる",
   description:
     "8+5 や 13−8 を、10のまとまりを作りながら1手ずつ。さくらんぼの図と10のわくで、どちらの数を分けるのかが見えます。登録不要・完全無料。",
-};
+});
 
 export default function CarryPage() {
   return (

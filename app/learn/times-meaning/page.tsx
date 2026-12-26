@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-metadata";
 
 import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { TimesMeaningGame } from "@/components/times/times-game";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/learn/times-meaning", {
   title: "かけ算の意味（1つ分といくつ分） | わかる・できる",
   description:
     "九九は言えるのに文章題で式が立てられない、を正面から。絵から「1つ分」と「いくつ分」をとり出して式を作ります。登録不要・完全無料。",
-};
+});
 
 export default function TimesMeaningPage() {
   return (

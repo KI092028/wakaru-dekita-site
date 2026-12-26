@@ -38,7 +38,8 @@ export function RomajiTable({
             </span>
             {ROMAJI_VOWELS.map((vowel) => {
               // 「ん」は段がないので、あ段の場所に置く
-              const entry = row === "ん" ? (vowel === "a" ? cellAt("ん", "n") : null) : cellAt(row, vowel);
+              const entry =
+                row === "ん" ? (vowel === "a" ? cellAt("ん", "n") : null) : cellAt(row, vowel);
               if (entry === null) return <span key={vowel} />;
               const status = statusOf(progress, entry.kana);
               const now = highlight === entry.kana;
@@ -48,17 +49,19 @@ export function RomajiTable({
                   className={cn(
                     "flex aspect-square items-center justify-center rounded-md border text-xs font-bold",
                     now
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-current border-2 bg-white text-foreground"
                       : status === "mastered"
-                        ? "border-success bg-success/25 text-success"
+                        ? "border-success bg-success/25 text-foreground"
                         : // 1回書けた字。何も起きない画面にしないための中くらいの色
                           status === "learning"
-                          ? "border-success/50 bg-success/10 text-success/80"
+                          ? "border-success/50 bg-success/10 text-foreground"
                           : "border-border bg-background text-muted-foreground"
                   )}
-                  title={entry.main}
+                  title={now ? undefined : entry.main}
+                  aria-current={now ? "step" : undefined}
                 >
                   {entry.kana}
+                  <small>{status === "mastered" ? "✓" : status === "learning" ? "●" : ""}</small>
                 </span>
               );
             })}

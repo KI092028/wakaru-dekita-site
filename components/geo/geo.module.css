@@ -1,0 +1,102 @@
+.map {
+  position: relative;
+  padding: 0.4em;
+}
+.map > svg {
+  max-height: min(52vh, 450px);
+  margin: auto;
+}
+.map [role="button"]:focus-visible {
+  outline: none;
+  fill: #ffcd58;
+  stroke: #44226a;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.map rect[role="button"]:focus-visible {
+  fill: transparent;
+}
+.north {
+  position: absolute;
+  left: 0.6em;
+  top: 0.5em;
+  color: var(--base);
+  font-size: 0.95em;
+  pointer-events: none;
+}
+.heading {
+  font-size: 1.4em;
+  color: var(--base);
+  line-height: 1.45;
+  text-align: center;
+}
+.heading strong {
+  display: block;
+  color: var(--c);
+  font-size: 1.28em;
+}
+.question {
+  border-radius: 15px;
+  background: var(--bg);
+  padding: 0.65em 0.75em;
+  text-align: center;
+  margin-top: 0.65em;
+}
+.question h2 {
+  font-size: 1.65em;
+  color: var(--base);
+}
+.regions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7em;
+}
+.regions button {
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2em;
+}
+.regions button span {
+  white-space: normal;
+}
+.regions button small {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.zoom button[aria-pressed="true"],
+.zoom button[aria-pressed="true"]:enabled:hover {
+  background: var(--c);
+  color: white;
+  box-shadow: 0 3px 0 var(--base);
+}
+.credit {
+  font-weight: 400;
+  margin: 1.5em auto;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.89em;
+}
+.credit a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 700;
+}
+@media (max-width: 940px), (orientation: portrait) {
+  .map > svg {
+    max-height: 36vh;
+  }
+  .question {
+    margin-top: 0.45em;
+    padding: 0.3em;
+  }
+  .question h2 {
+    font-size: 1.35em;
+  }
+}
+
+.map ~ div ul {
+  color: var(--muted);
+}
