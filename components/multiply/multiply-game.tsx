@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { MultiplyBoard } from "@/components/multiply/multiply-board";
@@ -74,10 +77,7 @@ export function MultiplyGame() {
   }, []);
 
   const problem = problems?.[problemIndex] ?? null;
-  const plan = useMemo(
-    () => (problem ? buildMultiplyPlan(problem.a, problem.b) : null),
-    [problem]
-  );
+  const plan = useMemo(() => (problem ? buildMultiplyPlan(problem.a, problem.b) : null), [problem]);
   const steps = useMemo(() => (plan ? buildMultiplySteps(plan) : []), [plan]);
   const finished = problems !== null && problemIndex >= problems.length;
 
@@ -175,34 +175,41 @@ export function MultiplyGame() {
   const wrongValue = phase === "wrong" ? digits : "";
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span className="tabular-nums">
-              {problem.a} × {problem.b}
-            </span>
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span className="tabular-nums">
+                {problem.a} × {problem.b}
+              </span>
+            </div>
+            <StepGuide current={step?.kind ?? null} twoRows={plan.partials.length > 1} />
           </div>
-
-          <StepGuide current={step?.kind ?? null} twoRows={plan.partials.length > 1} />
-
-          <div key={shake} className={cn("my-6", shake > 0 && phase === "retry" && "wd-shake")}>
-            <MultiplyBoard
-              plan={plan}
-              steps={steps}
-              stepIndex={stepIndex}
-              input={phase === "wrong" ? wrongValue : digits}
-              wrong={phase === "wrong"}
-              onColumnTap={(column) => {
-                if (phase === "wrong" || phase === "problemDone") return;
-                resolve(column);
-              }}
-            />
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div key={shake} className={cn("my-6", shake > 0 && phase === "retry" && "wd-shake")}>
+              <MultiplyBoard
+                plan={plan}
+                steps={steps}
+                stepIndex={stepIndex}
+                input={phase === "wrong" ? wrongValue : digits}
+                wrong={phase === "wrong"}
+                onColumnTap={(column) => {
+                  if (phase === "wrong" || phase === "problemDone") return;
+                  resolve(column);
+                }}
+              />
+            </div>
           </div>
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {phase === "problemDone" ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">できた！</p>
@@ -215,7 +222,7 @@ export function MultiplyGame() {
             </div>
           ) : phase === "wrong" ? (
             <div className="text-center">
-              <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+              <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
               {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
               <Button
                 size="lg"
@@ -234,6 +241,7 @@ export function MultiplyGame() {
               </p>
               {step?.input === "number" ? (
                 <NumberPad
+                  keyboard
                   onDigit={(digit) => setInput((c) => appendDigit(c, digit, MAX_DIGITS))}
                   onBackspace={() => setInput((c) => backspace(c))}
                   onPrimary={() => digits !== "" && resolve(Number(digits))}
@@ -247,9 +255,9 @@ export function MultiplyGame() {
               )}
             </>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -262,7 +270,11 @@ function StepGuide({ current, twoRows }: { current: MultiplyStepKind | null; two
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {cycle.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
@@ -308,11 +320,12 @@ function Result({
   const tip = worst ? multiplyAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">かけ算のひっ算・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
-          {perfect} <span className="text-2xl text-foreground">/ {MULTIPLY_PROBLEM_COUNT} もん</span>
+          {perfect}{" "}
+          <span className="text-2xl text-foreground">/ {MULTIPLY_PROBLEM_COUNT} もん</span>
         </p>
         <p className="mb-6 text-sm text-muted-foreground">1回で さいごまで できた もんだい</p>
 
@@ -362,7 +375,11 @@ function Result({
             {tip.unit && (
               <>
                 <br />
-                <Link prefetch={false} href={`/learn/${tip.unit}`} className="font-bold text-primary underline">
+                <Link
+                  prefetch={false}
+                  href={`/learn/${tip.unit}`}
+                  className="font-bold text-primary underline"
+                >
                   {UNIT_TITLE[tip.unit]}のれんしゅうへ
                 </Link>
               </>

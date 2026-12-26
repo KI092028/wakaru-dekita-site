@@ -3,17 +3,16 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { NumberPad } from "@/components/quiz/number-pad";
 import { NumberPlaces } from "@/components/round/number-places";
 import { cn } from "@/lib/utils";
 
-import {
-  ROUND_PROBLEM_COUNT,
-  ROUND_STORAGE_KEY,
-  generateRoundPlans,
-} from "@/lib/round/generate";
+import { ROUND_PROBLEM_COUNT, ROUND_STORAGE_KEY, generateRoundPlans } from "@/lib/round/generate";
 import { digitCount, targetText, type RoundPlan } from "@/lib/round/plan";
 import {
   ROUND_ADVICE_PRIORITY,
@@ -173,34 +172,39 @@ export function RoundGame() {
   const active = phase === "answering" || phase === "retry";
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 text-sm text-muted-foreground">
-            {problemIndex + 1} / {problems.length} もん目
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              {problemIndex + 1} / {problems.length} もん目
+            </div>
+            <StepGuide current={done ? null : (step ?? null)} />
           </div>
-
-          <StepGuide current={done ? null : (step ?? null)} />
-
-          <div className="my-4 rounded-xl bg-muted px-4 py-3 text-center">
-            <p className="text-base font-bold">{problem.question}</p>
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-4 rounded-xl bg-muted px-4 py-3 text-center">
+              <p className="text-base font-bold">{problem.question}</p>
+            </div>
+            <NumberPlaces
+              plan={problem}
+              interactive={active && step === "look"}
+              onPick={pickPlace}
+              picked={phase === "wrong" || phase === "retry" ? picked : null}
+              reveal={done || stepIndex > 0}
+              showKeep={stepIndex > 0}
+            />
+            {stepIndex > 0 && (
+              <p className="mt-2 text-center text-xs text-muted-foreground">
+                「残す」は 答えに のこる位、「見る」は 四捨五入で 見る位
+              </p>
+            )}
           </div>
-
-          <NumberPlaces
-            plan={problem}
-            interactive={active && step === "look"}
-            onPick={pickPlace}
-            picked={phase === "wrong" || phase === "retry" ? picked : null}
-            reveal={done || stepIndex > 0}
-            showKeep={stepIndex > 0}
-          />
-
-          {stepIndex > 0 && (
-            <p className="mt-2 text-center text-xs text-muted-foreground">
-              オレンジが 答えに のこる位、みどりが 四捨五入で 見る位
-            </p>
-          )}
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           <div className="mt-5">
             {done ? (
               <div className="text-center">
@@ -215,7 +219,7 @@ export function RoundGame() {
               </div>
             ) : phase === "wrong" ? (
               <div className="text-center">
-                <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+                <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
                 {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
                 <Button size="lg" onClick={() => setPhase("retry")}>
                   もういちど やってみる
@@ -246,9 +250,10 @@ export function RoundGame() {
                 {step === "write" && (
                   <div>
                     <p className="mb-3 text-center text-3xl font-bold tabular-nums">
-                      {digits === "" ? "␣" : digits}
+                      {digits === "" ? "？" : digits}
                     </p>
                     <NumberPad
+                      keyboard
                       onDigit={(digit) =>
                         setInput((c) => appendDigit(c, digit, digitCount(problem.value) + 1))
                       }
@@ -262,9 +267,9 @@ export function RoundGame() {
               </>
             )}
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -272,7 +277,11 @@ function StepGuide({ current }: { current: RoundStepKind | null }) {
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {ROUND_STEP_KINDS.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
@@ -313,8 +322,8 @@ function Result({
   const tip = worst ? roundAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">がい数・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {ROUND_PROBLEM_COUNT} もん</span>
@@ -345,8 +354,8 @@ function Result({
               これまで {record?.sets} 回 やってみて
             </p>
             <p className="text-sm">
-              <span className="font-bold">{ROUND_STEP_LABEL[history.kind as RoundStepKind]}</span> で
-              とまることが いちばん 多いよ
+              <span className="font-bold">{ROUND_STEP_LABEL[history.kind as RoundStepKind]}</span>{" "}
+              で とまることが いちばん 多いよ
             </p>
           </div>
         )}

@@ -1,0 +1,218 @@
+/* 1手ずつ進む教材の手順と、図・数式の中の操作。 */
+.status {
+  display: grid;
+  gap: 0.6em;
+}
+.progress {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25em 1em;
+  font-size: 1.04em;
+  line-height: 1.5;
+}
+.progress span:first-child {
+  white-space: nowrap;
+}
+.status ol {
+  margin-inline: auto;
+  flex-wrap: wrap;
+  font-size: 0.82em;
+  line-height: 1.5;
+  gap: 0.4em;
+}
+.status li {
+  gap: 0.4em;
+  text-align: center;
+}
+.status li span:first-child {
+  background: var(--surface);
+  color: var(--muted);
+  padding: 0.25em 0.65em;
+}
+.status li[aria-current] span:first-child {
+  background: var(--c);
+  color: white;
+}
+.status li[aria-current] span:first-child::before {
+  content: "▶ ";
+  font-size: 0.75em;
+}
+.status li span + span {
+  color: var(--c);
+}
+.board,
+.panel,
+.aid,
+.summary {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.015em;
+  color: var(--ink);
+}
+.board {
+  container-type: inline-size;
+}
+.board > :first-child,
+.panel > :first-child {
+  margin-top: 0;
+}
+.board > :last-child,
+.panel > :last-child {
+  margin-bottom: 0;
+}
+.board :global(.bg-muted) {
+  background: var(--bg);
+  color: var(--base);
+}
+.board :global(.text-sm),
+.board :global(.text-base) {
+  font-size: 1em;
+}
+.board :global(.text-xs),
+.aid :global(.text-xs) {
+  font-size: 0.88em;
+}
+.board :global(.text-muted-foreground),
+.aid :global(.text-muted-foreground) {
+  color: var(--muted);
+}
+.board :global(.text-3xl),
+.panel :global(.text-3xl) {
+  font-size: 1.75em;
+  line-height: 1.35;
+}
+.panel :global(.text-2xl):not(button) {
+  font-size: 1.36em;
+}
+.panel p:first-child:not(:global(.text-3xl)) {
+  font-size: 1.2em;
+  font-weight: 700;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.panel p:global(.text-danger) + p {
+  background: #fff1d5;
+  border-left: 5px solid var(--gold);
+  border-radius: 12px;
+  padding: 0.8em;
+}
+.panel button[aria-label="1文字けす"],
+.panel button[aria-label="小数点"],
+.panel :global(.grid-cols-3) button:global(.bg-primary) {
+  padding-inline: 0.12em;
+  font-size: 0.98em;
+}
+.panel :global(.grid-cols-3) {
+  gap: 9px;
+}
+.panel :global(.grid-cols-2) button {
+  padding-inline: 0.4em;
+}
+.adjust,
+.tick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 0.8em;
+}
+.adjust button {
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0.4em 0.6em;
+  border-radius: 14px;
+  border: 1.5px solid var(--c);
+  box-shadow: 0 2px 0 var(--lift);
+  background: var(--bg);
+  color: var(--base);
+  white-space: nowrap;
+}
+.adjust button:active {
+  transform: translateY(2px);
+}
+.tick input {
+  flex: 1;
+  min-width: 64px;
+}
+.tick output {
+  flex-basis: 100%;
+  font-size: 1.25em;
+}
+.summary {
+  padding: 0.7em;
+}
+.summary a:not(:global(.bg-primary)) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.aid {
+  width: min(100%, 42em);
+  margin: 1.2em auto;
+  background: var(--surface);
+  border-radius: 16px;
+  color: var(--ink);
+}
+.aid summary {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  color: var(--c);
+}
+.aid summary:focus-visible {
+  outline: 3px solid #462698;
+}
+@media (max-width: 520px) {
+  .board > :global(.my-4),
+  .board > :global(.my-6) {
+    margin-block: 0.45em;
+  }
+  .progress {
+    font-size: 1.06em;
+  }
+  .status ol {
+    font-size: 0.86em;
+  }
+  .panel p:first-child:not(:global(.text-3xl)) {
+    font-size: 1.06em;
+  }
+  .panel :global(.grid-cols-3) {
+    gap: 7px;
+  }
+  .summary {
+    padding: 0.3em;
+  }
+  .adjust {
+    gap: 6px;
+  }
+  .adjust button {
+    font-size: 0.87em;
+  }
+}
+
+.status p:global(.text-primary),
+.board :global(.text-primary),
+.board button[class*="text-primary/"],
+.aid :global(.text-primary) {
+  color: var(--base);
+}
+.board button[class*="border-dashed"] {
+  color: var(--c);
+  border-color: var(--c);
+  background: var(--bg);
+}
+.board :global(.text-secondary) {
+  color: #106751;
+}
+.board button:global(.bg-success) {
+  background-color: #126049;
+  color: white;
+}
+.aid summary::before {
+  content: "＋";
+  margin-inline-end: 0.5em;
+}
+.aid details[open] summary::before {
+  content: "−";
+}

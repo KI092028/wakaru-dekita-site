@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { BoardLegend, NumberBoard } from "@/components/factors/number-board";
@@ -246,44 +249,49 @@ export function FactorsGame() {
       : 0;
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span>{problem.stage}</span>
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span>{problem.stage}</span>
+            </div>
+            <StepGuide plan={problem} current={done ? -1 : stepIndex} />
           </div>
-
-          <StepGuide plan={problem} current={done ? -1 : stepIndex} />
-
-          <div className="my-4 rounded-xl bg-muted px-4 py-3">
-            <p className="text-sm leading-relaxed">{problem.story}</p>
-          </div>
-
-          <BoardLegend
-            a={problem.a}
-            b={problem.b}
-            kind={problem.kind}
-            showBoth={stepIndex >= 2 || done}
-          />
-
-          <div className="mb-4">
-            <NumberBoard
-              max={problem.max}
-              markedA={markedA}
-              markedB={markedB}
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-4 rounded-xl bg-muted px-4 py-3">
+              <p className="text-sm leading-relaxed">{problem.story}</p>
+            </div>
+            <BoardLegend
+              a={problem.a}
+              b={problem.b}
               kind={problem.kind}
-              onTap={
-                (step?.kind === "mark" || step?.kind === "pick") && phase !== "wrong"
-                  ? tap
-                  : undefined
-              }
-              highlight={stepIndex >= 3 || done ? problem.target : chosen}
+              showBoth={stepIndex >= 2 || done}
             />
+            <div className="mb-4">
+              <NumberBoard
+                max={problem.max}
+                markedA={markedA}
+                markedB={markedB}
+                kind={problem.kind}
+                onTap={
+                  (step?.kind === "mark" || step?.kind === "pick") && phase !== "wrong"
+                    ? tap
+                    : undefined
+                }
+                highlight={stepIndex >= 3 || done ? problem.target : chosen}
+              />
+            </div>
           </div>
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {done ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
@@ -307,7 +315,9 @@ export function FactorsGame() {
           ) : phase === "wrong" ? (
             <div className="text-center">
               <p className="mb-1 text-lg font-bold text-danger">おしい…</p>
-              {hint && <p className="mb-3 text-balance text-sm font-medium text-foreground">{hint}</p>}
+              {hint && (
+                <p className="mb-3 text-balance text-sm font-medium text-foreground">{hint}</p>
+              )}
               <Button
                 size="lg"
                 onClick={() => {
@@ -358,6 +368,7 @@ export function FactorsGame() {
                     />
                   </p>
                   <NumberPad
+                    keyboard
                     onDigit={(digit) => setInput((c) => appendDigit(c, digit))}
                     onBackspace={() => setInput((c) => backspace(c))}
                     onPrimary={() => {
@@ -374,9 +385,9 @@ export function FactorsGame() {
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -384,11 +395,17 @@ function StepGuide({ plan, current }: { plan: FactorPlan; current: number }) {
   return (
     <ol className="flex flex-wrap items-center justify-center gap-1.5 text-xs">
       {plan.steps.map((step, i) => (
-        <li key={i} className="flex items-center gap-1.5">
+        <li
+          key={i}
+          aria-current={i === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
-              i === current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+              i === current
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground"
             )}
           >
             {step.kind === "mark" ? `${step.n}の` : FACTOR_STEP_SHORT[step.kind]}
@@ -423,8 +440,8 @@ function Result({
   const tip = worst ? factorAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">公倍数・公約数・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {FACTOR_PROBLEM_COUNT} もん</span>

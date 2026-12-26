@@ -113,16 +113,33 @@ export function NumberLine({
         ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="block w-full select-none"
-        style={{ touchAction: "none" }}
+        style={{ touchAction: interactive ? "none" : "auto" }}
         role="img"
         aria-label={`${s.label}：${otherName.name} ${base === "b" ? s.a : s.b}${otherName.unit}、${baseName.name} ${s[base]}${baseName.unit}`}
       >
         {/* 上の線（そろえない量） */}
-        <line x1={PAD_LEFT} y1={TOP_Y} x2={end} y2={TOP_Y} className="stroke-foreground" strokeWidth={1.5} />
-        <text x={PAD_LEFT - 6} y={TOP_Y + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">
+        <line
+          x1={PAD_LEFT}
+          y1={TOP_Y}
+          x2={end}
+          y2={TOP_Y}
+          className="stroke-foreground"
+          strokeWidth={1.5}
+        />
+        <text
+          x={PAD_LEFT - 6}
+          y={TOP_Y + 4}
+          textAnchor="end"
+          className="fill-muted-foreground text-[10px]"
+        >
           {otherName.name}
         </text>
-        <text x={end} y={TOP_Y - 6} textAnchor="middle" className="fill-foreground text-[11px] font-bold">
+        <text
+          x={end}
+          y={TOP_Y - 6}
+          textAnchor="middle"
+          className="fill-foreground text-[11px] font-bold"
+        >
           {base === "b" ? s.a : s.b}
           {otherName.unit}
         </text>
@@ -136,7 +153,12 @@ export function NumberLine({
           className="stroke-foreground"
           strokeWidth={1.5}
         />
-        <text x={PAD_LEFT - 6} y={BOTTOM_Y + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">
+        <text
+          x={PAD_LEFT - 6}
+          y={BOTTOM_Y + 4}
+          textAnchor="end"
+          className="fill-muted-foreground text-[10px]"
+        >
           {baseName.name}
         </text>
         {ticks.map((t) => (
@@ -154,7 +176,10 @@ export function NumberLine({
                 x={x(t)}
                 y={BOTTOM_Y + 17}
                 textAnchor="middle"
-                className={cn("text-[11px] font-bold", t === 1 ? "fill-primary" : "fill-foreground")}
+                className={cn(
+                  "text-[11px] font-bold",
+                  t === 1 ? "fill-primary" : "fill-foreground"
+                )}
               >
                 {t}
                 {baseName.unit}
@@ -167,7 +192,12 @@ export function NumberLine({
         <g className={cn(settled ? "stroke-success" : "stroke-primary")}>
           <line x1={mx} y1={TOP_Y - 4} x2={mx} y2={BOTTOM_Y + 4} strokeWidth={2} />
         </g>
-        <circle cx={mx} cy={BOTTOM_Y} r={7} className={cn(settled ? "fill-success" : "fill-primary")} />
+        <circle
+          cx={mx}
+          cy={BOTTOM_Y}
+          r={7}
+          className={cn(settled ? "fill-success" : "fill-primary")}
+        />
         <text
           x={mx}
           y={TOP_Y - 19}

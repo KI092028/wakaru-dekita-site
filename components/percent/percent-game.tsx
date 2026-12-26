@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { TickControl } from "@/components/learn/tick-control";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { NumberPad } from "@/components/quiz/number-pad";
@@ -15,6 +19,9 @@ import {
   generatePercentPlans,
 } from "@/lib/percent/generate";
 import {
+  amountAt,
+  amountTicks,
+  markerTicks,
   isBasePlaced,
   isMarkerOnTarget,
   show,
@@ -194,45 +201,49 @@ export function PercentGame() {
   const active = phase === "answering" || phase === "retry";
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-          </div>
-
-          <StepGuide current={done ? null : (step ?? null)} />
-
-          <div className="my-4 rounded-xl bg-muted px-4 py-3">
-            <p className="text-sm">{problem.story}</p>
-            <p className="mt-1 text-base font-bold">{problem.question}</p>
-          </div>
-
-          {/* もとにする量をえらぶ前は、線を出さない。
-              線を先に見せると、どちらが「もと」かを考えずに置いてしまう */}
-          {stepIndex > 0 && (
-            <div className="my-4">
-              <PercentLine
-                plan={problem}
-                placedAt={placedAt}
-                marker={marker}
-                active={
-                  active && step === "place" ? "place" : active && step === "mark" ? "mark" : null
-                }
-                onPlace={setPlacedAt}
-                onMark={setMarker}
-                reveal={done}
-              />
-              {(step === "read" || done) && (
-                <p className="mt-2 text-center text-xs text-muted-foreground">
-                  {readingHint(problem)}
-                </p>
-              )}
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
             </div>
-          )}
-
+            <StepGuide current={done ? null : (step ?? null)} />
+          </div>
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-4 rounded-xl bg-muted px-4 py-3">
+              <p className="text-sm">{problem.story}</p>
+              <p className="mt-1 text-base font-bold">{problem.question}</p>
+            </div>
+            {stepIndex > 0 && (
+              <div className="my-4">
+                <PercentLine
+                  plan={problem}
+                  placedAt={placedAt}
+                  marker={marker}
+                  active={
+                    active && step === "place" ? "place" : active && step === "mark" ? "mark" : null
+                  }
+                  onPlace={setPlacedAt}
+                  onMark={setMarker}
+                  reveal={done}
+                />
+                {(step === "read" || done) && (
+                  <p className="mt-2 text-center text-xs text-muted-foreground">
+                    {readingHint(problem)}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {done ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
@@ -246,7 +257,7 @@ export function PercentGame() {
             </div>
           ) : phase === "wrong" ? (
             <div className="text-center">
-              <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+              <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
               {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
               <Button size="lg" onClick={() => setPhase("retry")}>
                 もういちど やってみる
@@ -279,6 +290,13 @@ export function PercentGame() {
 
               {step === "place" && (
                 <div className="text-center">
+                  <TickControl
+                    label="100％の位置"
+                    ticks={amountTicks(problem)}
+                    value={placedAt}
+                    onChange={setPlacedAt}
+                    format={(v) => show(v) + problem.unit}
+                  />
                   <Button size="lg" onClick={commitPlace} disabled={placedAt === null}>
                     ここに 100% を 置く
                   </Button>
@@ -287,6 +305,17 @@ export function PercentGame() {
 
               {step === "mark" && (
                 <div className="text-center">
+                  <TickControl
+                    label="比べる位置"
+                    ticks={markerTicks(problem)}
+                    value={marker}
+                    onChange={setMarker}
+                    format={(v) =>
+                      problem.kind === "rate"
+                        ? show(amountAt(problem, v)) + problem.unit
+                        : show(v) + "％"
+                    }
+                  />
                   <Button size="lg" onClick={commitMark} disabled={marker === null}>
                     これで いい
                   </Button>
@@ -296,12 +325,13 @@ export function PercentGame() {
               {step === "read" && (
                 <div>
                   <p className="mb-3 text-center text-3xl font-bold tabular-nums">
-                    {digits === "" ? "␣" : digits}
+                    {digits === "" ? "？" : digits}
                     <span className="ml-1 text-lg font-medium text-muted-foreground">
                       {problem.answerUnit}
                     </span>
                   </p>
                   <NumberPad
+                    keyboard
                     onDigit={(digit) => setInput((c) => appendDigit(c, digit, MAX_DIGITS))}
                     onBackspace={() => setInput((c) => backspace(c))}
                     onPrimary={commitRead}
@@ -312,9 +342,9 @@ export function PercentGame() {
               )}
             </>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -322,7 +352,11 @@ function StepGuide({ current }: { current: PercentStepKind | null }) {
   return (
     <ol className="flex items-center justify-center gap-1 text-[11px]">
       {PERCENT_STEP_KINDS.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1"
+        >
           <span
             className={cn(
               "rounded-full px-2 py-1 font-bold transition-colors",
@@ -363,8 +397,8 @@ function Result({
   const tip = worst ? percentAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">割合・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {PERCENT_PROBLEM_COUNT} もん</span>
@@ -395,7 +429,9 @@ function Result({
               これまで {record?.sets} 回 やってみて
             </p>
             <p className="text-sm">
-              <span className="font-bold">{PERCENT_STEP_LABEL[history.kind as PercentStepKind]}</span>{" "}
+              <span className="font-bold">
+                {PERCENT_STEP_LABEL[history.kind as PercentStepKind]}
+              </span>{" "}
               で とまることが いちばん 多いよ
             </p>
           </div>

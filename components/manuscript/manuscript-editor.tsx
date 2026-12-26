@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ManuscriptSheets } from "@/components/manuscript/manuscript-sheet";
+import styles from "./manuscript.module.css";
 import { cn } from "@/lib/utils";
 import {
   CHARS_PER_SHEET,
@@ -32,6 +33,7 @@ import {
 export function ManuscriptEditor() {
   const [text, setText] = useState("");
   const [orientation, setOrientation] = useState<Orientation>("vertical");
+  const [saveFailed, setSaveFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   // 読み出しは描画後（静的書き出しなので、初回描画と食い違わせない）
@@ -58,8 +60,9 @@ export function ManuscriptEditor() {
     if (!loaded) return;
     try {
       window.localStorage.setItem(MANUSCRIPT_STORAGE_KEY, JSON.stringify({ text, orientation }));
+      setSaveFailed(false);
     } catch {
-      // 保存できなくても書きつづけられる
+      setSaveFailed(true);
     }
   }, [text, orientation, loaded]);
 
@@ -67,9 +70,9 @@ export function ManuscriptEditor() {
   const counts = useMemo(() => count(text, layout), [text, layout]);
 
   return (
-    <div className="space-y-6">
+    <div className={styles.editor}>
       {/* 入力と設定。印刷には出さない */}
-      <Card className="print:hidden">
+      <Card className={`${styles.tools} print:hidden`}>
         <CardContent className="py-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -79,6 +82,8 @@ export function ManuscriptEditor() {
                   <button
                     key={value}
                     type="button"
+                    aria-label={value === "vertical" ? "縦書き" : "横書き"}
+                    aria-pressed={orientation === value}
                     onClick={() => setOrientation(value)}
                     className={cn(
                       "inline-flex min-h-[44px] items-center rounded-full px-4 text-sm font-bold transition-colors",
@@ -101,7 +106,10 @@ export function ManuscriptEditor() {
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  if (text === "" || window.confirm("書いた文を ぜんぶ 消します。よろしいですか？")) {
+                  if (
+                    text === "" ||
+                    window.confirm("書いた文を ぜんぶ 消します。よろしいですか？")
+                  ) {
                     setText("");
                   }
                 }}
@@ -111,6 +119,11 @@ export function ManuscriptEditor() {
             </div>
           </div>
 
+          <p className={styles.notice} role="status">
+            {saveFailed
+              ? "下書きを 保存できません。閉じる前に 文章を コピーしてください。"
+              : "文章を 入れると、原稿用紙に 文字が 並びます。"}
+          </p>
           <label htmlFor="manuscript-input" className="mb-1 block text-sm font-medium">
             文章
           </label>
@@ -118,8 +131,8 @@ export function ManuscriptEditor() {
             id="manuscript-input"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            rows={8}
-            placeholder="ここに 文章を 打つと、下の 原稿用紙に 入ります。&#10;改行すると 次の 行から 始まります。"
+            rows={10}
+            placeholder="ここに 文章を 書こう。&#10;改行すると 次の行から 始まります。"
             className="w-full rounded-xl border-2 border-input bg-background p-3 text-base leading-relaxed outline-none focus:border-primary"
           />
 

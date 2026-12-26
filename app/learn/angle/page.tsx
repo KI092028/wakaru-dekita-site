@@ -1,6 +1,7 @@
 import { pageMetadata } from "@/lib/page-metadata";
 
-import { CatalogBackLink } from "@/components/learn/catalog-navigation";
+import { LessonFrame } from "@/components/learn/lesson-frame";
+import { lessonUnit } from "@/lib/quiz/units";
 import { AngleGame } from "@/components/protractor/angle-game";
 
 export const metadata = pageMetadata("/learn/angle", {
@@ -11,15 +12,21 @@ export const metadata = pageMetadata("/learn/angle", {
 
 export default function AnglePage() {
   return (
-    <main className="flex-1 bg-muted/30 py-12">
-      <div className="mx-auto max-w-3xl px-6">
-        <CatalogBackLink />
-        <h1 className="mb-2 text-center text-2xl font-bold">角の大きさ</h1>
-        <p className="mb-8 text-center text-sm text-muted-foreground">
-          4年生向け・分度器を 自分で 当てて はかる
-        </p>
-        <AngleGame />
-      </div>
-    </main>
+    <LessonFrame
+      unit={lessonUnit("angle")}
+      restartable
+      help={
+        <ol>
+          <li>まず 大きさを 予想しよう。分度器を 動かして、中心を 角の 頂点に 合わせよう。</li>
+          <li>
+            分度器を 回して ０°の線を 辺に 合わせよう。図を ドラッグしても ボタンで 動かしても
+            いいよ。
+          </li>
+          <li>０°から もう一つの 辺まで 目もりを 読もう。</li>
+        </ol>
+      }
+    >
+      <AngleGame />
+    </LessonFrame>
   );
 }

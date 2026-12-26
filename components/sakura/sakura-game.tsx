@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { Cherry, TenFrame } from "@/components/sakura/cherry";
@@ -158,38 +161,47 @@ export function SakuraGame() {
     step === "need" || step === "ones" ? "left" : step === "rest" ? "right" : null;
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span>{problem.stage}</span>
-          </div>
-
-          <StepGuide steps={steps} current={done ? null : (step ?? null)} />
-
-          <div className="my-5">
-            <Cherry
-              plan={problem}
-              left={isAdd ? leftFilled : 10}
-              right={isAdd ? rightFilled : leftFilled === null ? null : problem.right}
-              active={active}
-            />
-          </div>
-
-          {/* 10のまとまり。10を作る手のあいだだけ出す */}
-          {(step === "need" || step === "fromTen") && (
-            <div className="mb-4 flex justify-center">
-              {step === "need" ? (
-                <TenFrame filled={problem.a} label={`${problem.a}こ ある。あと いくつで 10？`} />
-              ) : (
-                <TenFrame filled={10} removed={problem.b} label={`10こ から ${problem.b}こ とると？`} />
-              )}
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span>{problem.stage}</span>
             </div>
-          )}
-
+            <StepGuide steps={steps} current={done ? null : (step ?? null)} />
+          </div>
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-5">
+              <Cherry
+                plan={problem}
+                left={isAdd ? leftFilled : 10}
+                right={isAdd ? rightFilled : leftFilled === null ? null : problem.right}
+                active={active}
+              />
+            </div>
+            {(step === "need" || step === "fromTen") && (
+              <div className="mb-4 flex justify-center">
+                {step === "need" ? (
+                  <TenFrame filled={problem.a} label={`${problem.a}こ ある。あと いくつで 10？`} />
+                ) : (
+                  <TenFrame
+                    filled={10}
+                    removed={problem.b}
+                    label={`10こ から ${problem.b}こ とると？`}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {done ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
@@ -202,7 +214,7 @@ export function SakuraGame() {
             </div>
           ) : phase === "wrong" ? (
             <div className="text-center">
-              <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+              <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
               {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
               <Button size="lg" onClick={() => setPhase("retry")}>
                 もういちど やってみる
@@ -217,9 +229,10 @@ export function SakuraGame() {
                 <p className="mb-3 text-center text-sm font-medium text-muted-foreground">{hint}</p>
               )}
               <p className="mb-3 text-center text-3xl font-bold tabular-nums">
-                {digits === "" ? "␣" : digits}
+                {digits === "" ? "？" : digits}
               </p>
               <NumberPad
+                keyboard
                 onDigit={(digit) => setInput((c) => appendDigit(c, digit, 2))}
                 onBackspace={() => setInput((c) => backspace(c))}
                 onPrimary={commit}
@@ -228,9 +241,9 @@ export function SakuraGame() {
               />
             </>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -244,7 +257,11 @@ function StepGuide({
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {steps.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
@@ -285,8 +302,8 @@ function Result({
   const tip = worst ? sakuraAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">
           くり上がり・くり下がり・けっか
         </p>

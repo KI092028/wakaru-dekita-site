@@ -3,17 +3,16 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { FractionBars } from "@/components/mixed/fraction-bars";
 import { NumberPad } from "@/components/quiz/number-pad";
 import { cn } from "@/lib/utils";
 
-import {
-  MIXED_PROBLEM_COUNT,
-  MIXED_STORAGE_KEY,
-  generateMixedPlans,
-} from "@/lib/mixed/generate";
+import { MIXED_PROBLEM_COUNT, MIXED_STORAGE_KEY, generateMixedPlans } from "@/lib/mixed/generate";
 import { improperText, mixedText, type MixedPlan } from "@/lib/mixed/plan";
 import {
   MIXED_ADVICE_PRIORITY,
@@ -151,28 +150,34 @@ export function MixedGame() {
   const done = phase === "problemDone";
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span>{problem.stage}</span>
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span>{problem.stage}</span>
+            </div>
+            <StepGuide steps={steps} current={done ? null : (step ?? null)} />
           </div>
-
-          <StepGuide steps={steps} current={done ? null : (step ?? null)} />
-
-          <div className="my-4 rounded-xl bg-muted px-4 py-3 text-center">
-            <p className="text-lg font-bold">{problem.question}</p>
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-4 rounded-xl bg-muted px-4 py-3 text-center">
+              <p className="text-lg font-bold">{problem.question}</p>
+            </div>
+            <FractionBars
+              plan={problem}
+              highlightWholes={step === "whole" || step === "wholeParts"}
+              highlightRest={step === "rest"}
+            />
           </div>
-
-          <FractionBars
-            plan={problem}
-            highlightWholes={step === "whole" || step === "wholeParts"}
-            highlightRest={step === "rest"}
-          />
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           <div className="mt-5">
             {done ? (
               <div className="text-center">
@@ -187,7 +192,7 @@ export function MixedGame() {
               </div>
             ) : phase === "wrong" ? (
               <div className="text-center">
-                <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+                <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
                 {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
                 <Button size="lg" onClick={() => setPhase("retry")}>
                   もういちど やってみる
@@ -204,9 +209,10 @@ export function MixedGame() {
                   </p>
                 )}
                 <p className="mb-3 text-center text-3xl font-bold tabular-nums">
-                  {digits === "" ? "␣" : digits}
+                  {digits === "" ? "？" : digits}
                 </p>
                 <NumberPad
+                  keyboard
                   onDigit={(digit) => setInput((c) => appendDigit(c, digit, 2))}
                   onBackspace={() => setInput((c) => backspace(c))}
                   onPrimary={commit}
@@ -216,23 +222,21 @@ export function MixedGame() {
               </>
             )}
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
-function StepGuide({
-  steps,
-  current,
-}: {
-  steps: MixedStepKind[];
-  current: MixedStepKind | null;
-}) {
+function StepGuide({ steps, current }: { steps: MixedStepKind[]; current: MixedStepKind | null }) {
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {steps.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
@@ -273,8 +277,8 @@ function Result({
   const tip = worst ? mixedAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">仮分数・帯分数・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {MIXED_PROBLEM_COUNT} もん</span>
@@ -305,8 +309,8 @@ function Result({
               これまで {record?.sets} 回 やってみて
             </p>
             <p className="text-sm">
-              <span className="font-bold">{MIXED_STEP_LABEL[history.kind as MixedStepKind]}</span> で
-              とまることが いちばん 多いよ
+              <span className="font-bold">{MIXED_STEP_LABEL[history.kind as MixedStepKind]}</span>{" "}
+              で とまることが いちばん 多いよ
             </p>
           </div>
         )}

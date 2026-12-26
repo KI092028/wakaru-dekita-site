@@ -1,6 +1,7 @@
 import { pageMetadata } from "@/lib/page-metadata";
 
-import { CatalogBackLink } from "@/components/learn/catalog-navigation";
+import { LessonFrame } from "@/components/learn/lesson-frame";
+import { lessonUnit } from "@/lib/quiz/units";
 import { RateGame } from "@/components/rate/rate-game";
 
 export const metadata = pageMetadata("/learn/per-unit", {
@@ -11,15 +12,21 @@ export const metadata = pageMetadata("/learn/per-unit", {
 
 export default function PerUnitPage() {
   return (
-    <main className="flex-1 bg-muted/30 py-12">
-      <div className="mx-auto max-w-3xl px-6">
-        <CatalogBackLink />
-        <h1 className="mb-2 text-center text-2xl font-bold">単位量あたりの大きさ</h1>
-        <p className="mb-8 text-center text-sm text-muted-foreground">
-          5年生向け・1つ分に そろえて くらべる
-        </p>
-        <RateGame />
-      </div>
-    </main>
+    <LessonFrame
+      unit={lessonUnit("per-unit")}
+      restartable
+      help={
+        <ol>
+          <li>何を １に そろえるか 決めよう。</li>
+          <li>
+            ２つの 数直線で、しるしを それぞれ １に 合わせよう。図を 動かすか、目もりの ボタンを
+            使おう。
+          </li>
+          <li>１あたりの 数を 読んで、どちらか えらぼう。</li>
+        </ol>
+      }
+    >
+      <RateGame />
+    </LessonFrame>
   );
 }

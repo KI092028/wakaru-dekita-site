@@ -1,7 +1,9 @@
 import { pageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 
-import { CatalogBackLink } from "@/components/learn/catalog-navigation";
+import { LessonFrame } from "@/components/learn/lesson-frame";
+import { lessonUnit } from "@/lib/quiz/units";
+import ui from "@/components/learn/practice.module.css";
 import { LongDivisionGame } from "@/components/division/long-division-game";
 
 export const metadata = pageMetadata("/learn/long-division-2", {
@@ -12,22 +14,22 @@ export const metadata = pageMetadata("/learn/long-division-2", {
 
 export default function LongDivisionTwoDigitPage() {
   return (
-    <main className="flex-1 bg-muted/30 py-12">
-      <div className="mx-auto max-w-3xl px-6">
-        <CatalogBackLink />
-        <h1 className="mb-2 text-center text-2xl font-bold">わり算のひっ算（2けたでわる）</h1>
-        <p className="mb-4 text-center text-sm text-muted-foreground">
-          4年生向け・がい数で 見当を つけて、合わなければ ひとつ 増減する
-        </p>
-        <p className="mb-10 text-center text-xs text-muted-foreground">
-          1けたでわるひっ算が まだのときは{" "}
-          <Link prefetch={false} href="/learn/long-division" className="font-bold text-primary underline">
-            こちら
-          </Link>
-          から
-        </p>
-        <LongDivisionGame level="two-digit" />
-      </div>
-    </main>
+    <LessonFrame
+      unit={lessonUnit("long-division-2")}
+      restartable
+      help={
+        <ol>
+          <li>商を たてる 位を えらび、わる数を がい数にして 見当を つけよう。</li>
+          <li>かけた 数が 大きすぎたら 商を 小さく、あまりが わる数以上なら 商を 大きくしよう。</li>
+        </ol>
+      }
+    >
+      <LongDivisionGame level="two-digit" />
+      <p className={ui.notes}>
+        <Link prefetch={false} href="/learn/long-division" className="underline">
+          １けたで わる ひっ算を れんしゅうする
+        </Link>
+      </p>
+    </LessonFrame>
   );
 }

@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { DoubleLine } from "@/components/fracdiv/double-line";
@@ -185,48 +188,59 @@ export function FracDivGame() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span>{problem.stage}</span>
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span>{problem.stage}</span>
+            </div>
+            <StepGuide current={done ? null : (step ?? null)} />
           </div>
-
-          <StepGuide current={done ? null : (step ?? null)} />
-
-          <div className="my-4 rounded-xl bg-muted px-4 py-3">
-            <p className="text-sm leading-relaxed">{problem.story}</p>
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-4 rounded-xl bg-muted px-4 py-3">
+              <p className="text-sm leading-relaxed">{problem.story}</p>
+            </div>
+            <p className="mb-3 text-center text-2xl font-bold tabular-nums">
+              {expressionOf(problem)}
+              <span className="mx-2 text-muted-foreground">=</span>
+              <span className={done ? "text-primary" : "text-muted-foreground/40"}>
+                {done ? show(problem.answer) : "?"}
+              </span>
+            </p>
+            <div className="mb-3 -mx-2 sm:mx-0">
+              <DoubleLine
+                plan={problem}
+                showUnitPart={stepIndex >= 1 || done}
+                showAnswer={stepIndex >= 2 || done}
+              />
+            </div>
+            <ol className="mb-4 space-y-1 rounded-xl bg-muted/60 px-3 py-2 text-xs">
+              <li
+                className={cn(
+                  step === "split" ? "font-bold text-foreground" : "text-muted-foreground"
+                )}
+              >
+                1. {words.split}
+              </li>
+              <li
+                className={cn(
+                  step === "gather" ? "font-bold text-foreground" : "text-muted-foreground"
+                )}
+              >
+                2. {words.gather}
+              </li>
+            </ol>
           </div>
-
-          <p className="mb-3 text-center text-2xl font-bold tabular-nums">
-            {expressionOf(problem)}
-            <span className="mx-2 text-muted-foreground">=</span>
-            <span className={done ? "text-primary" : "text-muted-foreground/40"}>
-              {done ? show(problem.answer) : "?"}
-            </span>
-          </p>
-
-          <div className="mb-3 -mx-2 sm:mx-0">
-            <DoubleLine
-              plan={problem}
-              showUnitPart={stepIndex >= 1 || done}
-              showAnswer={stepIndex >= 2 || done}
-            />
-          </div>
-
-          {/* いまやっている2手を、いつも文で出しておく */}
-          <ol className="mb-4 space-y-1 rounded-xl bg-muted/60 px-3 py-2 text-xs">
-            <li className={cn(step === "split" ? "font-bold text-foreground" : "text-muted-foreground")}>
-              1. {words.split}
-            </li>
-            <li className={cn(step === "gather" ? "font-bold text-foreground" : "text-muted-foreground")}>
-              2. {words.gather}
-            </li>
-          </ol>
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {done ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
@@ -243,7 +257,9 @@ export function FracDivGame() {
           ) : phase === "wrong" ? (
             <div className="text-center">
               <p className="mb-1 text-lg font-bold text-danger">おしい…</p>
-              {hint && <p className="mb-3 text-balance text-sm font-medium text-foreground">{hint}</p>}
+              {hint && (
+                <p className="mb-3 text-balance text-sm font-medium text-foreground">{hint}</p>
+              )}
               <Button size="lg" onClick={() => setPhase("retry")}>
                 もういちど やってみる
               </Button>
@@ -290,6 +306,7 @@ export function FracDivGame() {
                     </span>
                   </p>
                   <NumberPad
+                    keyboard
                     onDigit={(digit) => setInput((c) => appendDigit(c, digit))}
                     onBackspace={() => setInput((c) => backspace(c))}
                     onPrimary={() => {
@@ -306,9 +323,9 @@ export function FracDivGame() {
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -316,7 +333,11 @@ function StepGuide({ current }: { current: FracDivStepKind | null }) {
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {FRACDIV_STEP_KINDS.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
@@ -357,8 +378,8 @@ function Result({
   const tip = worst ? fracDivAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">分数のわり算・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {FRACDIV_PROBLEM_COUNT} もん</span>

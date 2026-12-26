@@ -1,6 +1,7 @@
 import { pageMetadata } from "@/lib/page-metadata";
 
-import { CatalogBackLink } from "@/components/learn/catalog-navigation";
+import { LessonFrame } from "@/components/learn/lesson-frame";
+import { lessonUnit } from "@/lib/quiz/units";
 import { ColumnGame } from "@/components/column/column-game";
 
 export const metadata = pageMetadata("/learn/column-decimal", {
@@ -11,15 +12,17 @@ export const metadata = pageMetadata("/learn/column-decimal", {
 
 export default function ColumnDecimalPage() {
   return (
-    <main className="flex-1 bg-muted/30 py-12">
-      <div className="mx-auto max-w-3xl px-6">
-        <CatalogBackLink />
-        <h1 className="mb-2 text-center text-2xl font-bold">小数のたし算・ひき算</h1>
-        <p className="mb-10 text-center text-sm text-muted-foreground">
-          4年生向け・けたをそろえて、小数点を たてに そろえる
-        </p>
-        <ColumnGame mode="decimal" />
-      </div>
-    </main>
+    <LessonFrame
+      unit={lessonUnit("column-decimal")}
+      restartable
+      help={
+        <ol>
+          <li>小数点を そろえ、足りない 位に ０を 書こう。</li>
+          <li>位ごとに 計算して、答えの 小数点を 打つ 場所を えらぼう。</li>
+        </ol>
+      }
+    >
+      <ColumnGame mode="decimal" />
+    </LessonFrame>
   );
 }

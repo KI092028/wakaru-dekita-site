@@ -30,8 +30,8 @@ type Props = {
   decimal?: DecimalInfo;
 };
 
-const CELL = "flex h-10 items-center justify-center text-2xl font-bold tabular-nums";
-const GAP = "flex h-10 w-3 items-center justify-center text-2xl font-bold";
+const CELL = "flex h-11 items-center justify-center text-2xl font-bold tabular-nums";
+const GAP = "flex h-11 w-3 items-center justify-center text-2xl font-bold";
 
 function Cell({ children, className }: { children?: ReactNode; className?: string }) {
   return <span className={cn(CELL, className)}>{children}</span>;
@@ -48,15 +48,7 @@ function Pending({ input, wrong }: { input: string; wrong: boolean }) {
 
 type Item = { kind: "col"; index: number } | { kind: "gap"; boundary: number };
 
-export function ColumnBoard({
-  plan,
-  steps,
-  stepIndex,
-  input,
-  wrong,
-  onColumnTap,
-  decimal,
-}: Props) {
+export function ColumnBoard({ plan, steps, stepIndex, input, wrong, onColumnTap, decimal }: Props) {
   // 左から右へ。位の大きい方から並べ、小数のときは位のあいだにすきまを挟む
   const items: Item[] = [];
   for (let i = plan.width - 1; i >= 0; i--) {
@@ -87,7 +79,7 @@ export function ColumnBoard({
     decimal?.padTarget === side && decimal.padColumns.includes(index);
 
   const gridTemplate = `auto ${items
-    .map((item) => (item.kind === "col" ? "2.5rem" : "0.75rem"))
+    .map((item) => (item.kind === "col" ? "2.75rem" : "0.75rem"))
     .join(" ")}`;
 
   return (
@@ -199,7 +191,7 @@ export function ColumnBoard({
                 type="button"
                 onClick={() => onColumnTap(item.boundary)}
                 className={cn(
-                  GAP,
+                  "relative z-10 flex h-11 w-11 justify-self-center items-center justify-center text-2xl font-bold",
                   "rounded border-2 border-dashed border-primary/60 text-primary/50",
                   "transition-colors hover:bg-primary/10"
                 )}

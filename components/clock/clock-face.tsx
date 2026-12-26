@@ -34,14 +34,14 @@ type Props = {
   settled?: boolean;
 };
 
-const SIZE = 240;
+const SIZE = 264;
 const C = SIZE / 2;
 const R = 100;
 /** 中心のすぐそばは、少し動かすだけで角度が飛ぶので受け付けない（分度器と同じ） */
 const DEAD_ZONE = 22;
 
-const MINUTE_HAND = 84;
-const HOUR_HAND = 56;
+const MINUTE_HAND = 64;
+const HOUR_HAND = 44;
 
 export function ClockFace({ minutes, onChange, interactive, settled = false }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -67,7 +67,7 @@ export function ClockFace({ minutes, onChange, interactive, settled = false }: P
     const dx = p.x - C;
     const dy = p.y - C;
     if (Math.hypot(dx, dy) < DEAD_ZONE) return null;
-    return (((Math.atan2(dx, -dy) * 180) / Math.PI) + 360) % 360;
+    return ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
   }
 
   function move(event: ReactPointerEvent<SVGRectElement>) {
@@ -114,9 +114,9 @@ export function ClockFace({ minutes, onChange, interactive, settled = false }: P
       ref={svgRef}
       viewBox={`0 0 ${SIZE} ${SIZE}`}
       className="mx-auto block w-full max-w-[16rem] select-none"
-      style={{ touchAction: "none" }}
+      style={{ touchAction: interactive ? "none" : "auto" }}
       role="img"
-      aria-label={`時計：${Math.floor(onDial(minutes) / 60) === 0 ? 12 : Math.floor(onDial(minutes) / 60)}時${minuteOf(minutes)}分`}
+      aria-label={`時計。短い針は ${Math.floor(onDial(minutes) / 60) || 12}の位置${minuteOf(minutes) === 0 ? "" : "を過ぎたところ"}。長い針は ${minuteOf(minutes) / 5 || 12}の位置`}
     >
       <circle
         cx={C}
@@ -151,18 +151,18 @@ export function ClockFace({ minutes, onChange, interactive, settled = false }: P
         return (
           <g key={n}>
             <text
-              x={C + Math.cos(rad) * (R - 22)}
-              y={C + Math.sin(rad) * (R - 22) + 7}
+              x={C + Math.cos(rad) * (R - 18)}
+              y={C + Math.sin(rad) * (R - 18) + 7}
               textAnchor="middle"
               className="fill-foreground text-[20px] font-bold"
             >
               {n}
             </text>
             <text
-              x={C + Math.cos(rad) * (R + 5)}
-              y={C + Math.sin(rad) * (R + 5) + 3}
+              x={C + Math.cos(rad) * (R + 18)}
+              y={C + Math.sin(rad) * (R + 18) + 3}
               textAnchor="middle"
-              className="fill-secondary text-[9px] font-bold"
+              className="fill-[#126049] text-[11px] font-bold"
             >
               {i * 5}
             </text>
@@ -196,7 +196,7 @@ export function ClockFace({ minutes, onChange, interactive, settled = false }: P
       <circle
         cx={C}
         cy={C - MINUTE_HAND}
-        r={interactive ? 9 : 5}
+        r={interactive ? 6 : 4}
         className={cn(settled ? "fill-success" : "fill-primary")}
         transform={`rotate(${mDeg} ${C} ${C})`}
       />

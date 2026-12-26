@@ -3,18 +3,19 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { TickControl } from "@/components/learn/tick-control";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { CompareBars, NumberLine } from "@/components/rate/number-line";
 import { cn } from "@/lib/utils";
 
-import {
-  RATE_PROBLEM_COUNT,
-  RATE_STORAGE_KEY,
-  generateRateProblems,
-} from "@/lib/rate/generate";
+import { RATE_PROBLEM_COUNT, RATE_STORAGE_KEY, generateRateProblems } from "@/lib/rate/generate";
 import {
   correctSide,
+  ticksFor,
   quantityOf,
   situation,
   unitPhrase,
@@ -181,45 +182,49 @@ export function RateGame() {
   const answer = base !== null ? correctSide(problem, base) : null;
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span>{problem.question}</span>
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span>{problem.question}</span>
+            </div>
+            <StepGuide current={done ? null : (step?.kind ?? null)} />
           </div>
-
-          <StepGuide current={done ? null : step?.kind ?? null} />
-
-          <div className="my-4 space-y-3">
-            {base === null ? (
-              <Facts plan={problem} />
-            ) : (
-              (["left", "right"] as Side[]).map((side) => (
-                <NumberLine
-                  key={side}
-                  plan={problem}
-                  side={side}
-                  base={base}
-                  marker={markers[side]}
-                  interactive={
-                    active && step?.kind === "align" && step.side === side
-                  }
-                  onMarkerChange={(value) => setMarkers((m) => ({ ...m, [side]: value }))}
-                  settled={markers[side] === 1}
-                />
-              ))
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-4 space-y-3">
+              {base === null ? (
+                <Facts plan={problem} />
+              ) : (
+                (["left", "right"] as Side[]).map((side) => (
+                  <NumberLine
+                    key={side}
+                    plan={problem}
+                    side={side}
+                    base={base}
+                    marker={markers[side]}
+                    interactive={active && step?.kind === "align" && step.side === side}
+                    onMarkerChange={(value) => setMarkers((m) => ({ ...m, [side]: value }))}
+                    settled={markers[side] === 1}
+                  />
+                ))
+              )}
+            </div>
+            {done && base !== null && (
+              <div className="mb-4">
+                <CompareBars plan={problem} base={base} />
+              </div>
             )}
           </div>
-
-          {done && base !== null && (
-            <div className="mb-4">
-              <CompareBars plan={problem} base={base} />
-            </div>
-          )}
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {done ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
@@ -232,7 +237,7 @@ export function RateGame() {
             </div>
           ) : phase === "wrong" ? (
             <div className="text-center">
-              <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+              <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
               {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
               <Button
                 size="lg"
@@ -270,6 +275,15 @@ export function RateGame() {
                   {phase === "retry" && hint && (
                     <p className="mb-3 text-sm font-medium text-muted-foreground">{hint}</p>
                   )}
+                  {base && (
+                    <TickControl
+                      label={situation(problem, step.side).label + "の目もり"}
+                      ticks={ticksFor(problem, step.side, base)}
+                      value={markers[step.side]}
+                      onChange={(value) => setMarkers((m) => ({ ...m, [step.side]: value }))}
+                      format={(v) => String(v) + quantityOf(problem, base).unit}
+                    />
+                  )}
                   <Button size="lg" onClick={() => commitMarker(step.side)}>
                     これで いい
                   </Button>
@@ -298,9 +312,9 @@ export function RateGame() {
               )}
             </>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -332,7 +346,11 @@ function StepGuide({ current }: { current: RateStepKind | null }) {
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {RATE_STEP_KINDS.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
@@ -373,8 +391,8 @@ function Result({
   const tip = worst ? rateAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">単位量あたり・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {RATE_PROBLEM_COUNT} もん</span>

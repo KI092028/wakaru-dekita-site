@@ -3,17 +3,16 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { GroupsPicture, SwapCompare } from "@/components/times/groups-picture";
 import { NumberPad } from "@/components/quiz/number-pad";
 import { cn } from "@/lib/utils";
 
-import {
-  TIMES_PROBLEM_COUNT,
-  TIMES_STORAGE_KEY,
-  generateTimesPlans,
-} from "@/lib/times/generate";
+import { TIMES_PROBLEM_COUNT, TIMES_STORAGE_KEY, generateTimesPlans } from "@/lib/times/generate";
 import { asAddition, type TimesPlan } from "@/lib/times/plan";
 import {
   TIMES_ADVICE_PRIORITY,
@@ -151,39 +150,43 @@ export function TimesMeaningGame() {
   const { itemUnit, containerUnit } = problem.scene;
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span>{problem.stage}</span>
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span>{problem.stage}</span>
+            </div>
+            <StepGuide current={done ? null : (step ?? null)} />
           </div>
-
-          <StepGuide current={done ? null : (step ?? null)} />
-
-          <div className="my-4 rounded-xl bg-muted px-4 py-3">
-            <p className="text-sm leading-relaxed">{problem.story}</p>
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-4 rounded-xl bg-muted px-4 py-3">
+              <p className="text-sm leading-relaxed">{problem.story}</p>
+            </div>
+            <div className="mb-4">
+              <GroupsPicture
+                plan={problem}
+                highlightFirst={step === "per"}
+                highlightAll={step === "groups"}
+              />
+            </div>
+            <p className="mb-4 text-center text-2xl font-bold tabular-nums">
+              <Slot value={stepIndex >= 1 || done ? problem.per : null} label="1つ分" />
+              <span className="mx-1.5 text-muted-foreground">×</span>
+              <Slot value={stepIndex >= 2 || done ? problem.groups : null} label="いくつ分" />
+              <span className="mx-1.5 text-muted-foreground">=</span>
+              <Slot value={done ? problem.answer : null} label="ぜんぶ" />
+            </p>
           </div>
-
-          <div className="mb-4">
-            <GroupsPicture
-              plan={problem}
-              highlightFirst={step === "per"}
-              highlightAll={step === "groups"}
-            />
-          </div>
-
-          {/* 式は、埋めた数から組み立てて見せる。答えを先に見せない */}
-          <p className="mb-4 text-center text-2xl font-bold tabular-nums">
-            <Slot value={stepIndex >= 1 || done ? problem.per : null} label="1つ分" />
-            <span className="mx-1.5 text-muted-foreground">×</span>
-            <Slot value={stepIndex >= 2 || done ? problem.groups : null} label="いくつ分" />
-            <span className="mx-1.5 text-muted-foreground">=</span>
-            <Slot value={done ? problem.answer : null} label="ぜんぶ" />
-          </p>
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {done ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
@@ -203,7 +206,7 @@ export function TimesMeaningGame() {
             </div>
           ) : phase === "wrong" ? (
             <div className="text-center">
-              <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+              <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
               {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
               <Button size="lg" onClick={() => setPhase("retry")}>
                 もういちど やってみる
@@ -218,9 +221,10 @@ export function TimesMeaningGame() {
                 <p className="mb-3 text-center text-sm font-medium text-muted-foreground">{hint}</p>
               )}
               <p className="mb-3 text-center text-3xl font-bold tabular-nums">
-                {digits === "" ? "␣" : digits}
+                {digits === "" ? "？" : digits}
               </p>
               <NumberPad
+                keyboard
                 onDigit={(digit) => setInput((c) => appendDigit(c, digit, 3))}
                 onBackspace={() => setInput((c) => backspace(c))}
                 onPrimary={commit}
@@ -229,9 +233,9 @@ export function TimesMeaningGame() {
               />
             </>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -242,7 +246,9 @@ function Slot({ value, label }: { value: number | null; label: string }) {
       <span
         className={cn(
           "min-w-[2.2rem] rounded-lg border-2 px-1",
-          value === null ? "border-dashed border-border text-muted-foreground" : "border-primary text-primary"
+          value === null
+            ? "border-dashed border-border text-muted-foreground"
+            : "border-primary text-primary"
         )}
       >
         {value ?? "?"}
@@ -256,7 +262,11 @@ function StepGuide({ current }: { current: TimesStepKind | null }) {
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {TIMES_STEP_KINDS.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
@@ -297,8 +307,8 @@ function Result({
   const tip = worst ? timesAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">かけ算の意味・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {TIMES_PROBLEM_COUNT} もん</span>
@@ -329,8 +339,8 @@ function Result({
               これまで {record?.sets} 回 やってみて
             </p>
             <p className="text-sm">
-              <span className="font-bold">{TIMES_STEP_LABEL[history.kind as TimesStepKind]}</span> で
-              とまることが いちばん 多いよ
+              <span className="font-bold">{TIMES_STEP_LABEL[history.kind as TimesStepKind]}</span>{" "}
+              で とまることが いちばん 多いよ
             </p>
           </div>
         )}

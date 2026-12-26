@@ -37,7 +37,12 @@ export function DoubleLine({ plan, showUnitPart, showAnswer }: Props) {
   const axisMax = Math.max(lengthValue, 1) * 1.18;
   const x = (v: number) => LEFT + (v / axisMax) * (RIGHT - LEFT);
 
-  const marks: { at: number; length: Fraction | string; amount: Fraction | null; strong: boolean }[] = [
+  const marks: {
+    at: number;
+    length: Fraction | string;
+    amount: Fraction | null;
+    strong: boolean;
+  }[] = [
     { at: unitValue, length: unit, amount: showUnitPart ? plan.unitPart : null, strong: false },
     { at: lengthValue, length: plan.length, amount: plan.total, strong: true },
     { at: 1, length: "1", amount: showAnswer ? plan.answer : null, strong: true },
@@ -50,10 +55,10 @@ export function DoubleLine({ plan, showUnitPart, showAnswer }: Props) {
       role="img"
       aria-label={`二重数直線。${show(plan.length)}${plan.lengthUnit} のとき ${show(plan.total)}${plan.unit}`}
     >
-      <text x={2} y={TOP_Y - 12} fontSize={9} fontWeight={700} fill="hsl(20 15% 45%)">
+      <text x={2} y={TOP_Y - 28} fontSize={9} fontWeight={700} fill="hsl(20 15% 45%)">
         {plan.quantity}（{plan.unit}）
       </text>
-      <text x={2} y={BOTTOM_Y + 26} fontSize={9} fontWeight={700} fill="hsl(20 15% 45%)">
+      <text x={2} y={BOTTOM_Y + 32} fontSize={9} fontWeight={700} fill="hsl(20 15% 45%)">
         長さ（{plan.lengthUnit}）
       </text>
 
@@ -68,8 +73,10 @@ export function DoubleLine({ plan, showUnitPart, showAnswer }: Props) {
       </text>
 
       {marks.map((m, i) => {
+        // 1/n でわるときは、1つ分とわる数が同じ目もりになる。
+        if (i === 0 && plan.length.numerator === 1) return null;
         const px = x(m.at);
-        const color = m.strong ? "hsl(24 95% 58%)" : "hsl(172 60% 40%)";
+        const color = m.strong ? "#954519" : "#126049";
         return (
           <g key={i}>
             <line
@@ -86,9 +93,9 @@ export function DoubleLine({ plan, showUnitPart, showAnswer }: Props) {
               x={px}
               y={TOP_Y - 8}
               textAnchor="middle"
-              fontSize={m.amount ? 12 : 12}
+              fontSize={12}
               fontWeight={700}
-              fill={m.amount ? color : "hsl(20 15% 60%)"}
+              fill={m.amount ? color : "#496073"}
             >
               {m.amount ? show(m.amount) : "?"}
             </text>

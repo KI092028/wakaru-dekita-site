@@ -1,6 +1,8 @@
 import { pageMetadata } from "@/lib/page-metadata";
 
-import { CatalogBackLink } from "@/components/learn/catalog-navigation";
+import { LessonFrame } from "@/components/learn/lesson-frame";
+import { lessonUnit } from "@/lib/quiz/units";
+import ui from "@/components/learn/practice.module.css";
 import { MixedGame } from "@/components/mixed/mixed-game";
 
 export const metadata = pageMetadata("/learn/mixed", {
@@ -11,39 +13,39 @@ export const metadata = pageMetadata("/learn/mixed", {
 
 export default function MixedPage() {
   return (
-    <main className="flex-1 bg-white py-12">
-      <div className="mx-auto max-w-3xl px-6">
-        <CatalogBackLink />
-        <h1 className="mb-2 text-center text-3xl font-bold">仮分数・帯分数</h1>
-        <p className="mb-8 text-center text-muted-foreground">
-          帯を 見ながら、同じ 大きさに 書きかえよう。
+    <LessonFrame
+      unit={lessonUnit("mixed")}
+      restartable
+      help={
+        <ol>
+          <li>図を 見て、１が いくつ分 できるか 考えよう。</li>
+          <li>整数と 分数に 分けたり、同じ 大きさの 分数に まとめたりしよう。</li>
+        </ol>
+      }
+    >
+      <MixedGame />
+      <details className={ui.notes}>
+        <summary>おうちの方・先生へ</summary>
+        <p>
+          手順（分子÷分母、整数×分母＋分子）を覚えること自体は難しくありません。 難しいのは
+          <strong className="font-bold text-foreground">
+            その手順が何をしているのかが見えないこと
+          </strong>
+          です。「7÷3 の商が 2」と言われても、なぜ商が整数部分になるのかは分かりません。
         </p>
-        <MixedGame />
-
-        <div className="mx-auto mt-10 max-w-lg rounded-2xl bg-muted p-5 text-sm text-muted-foreground">
-          <p className="mb-2 font-bold text-foreground">おうちの方・先生へ</p>
-          <p>
-            手順（分子÷分母、整数×分母＋分子）を覚えること自体は難しくありません。
-            難しいのは
-            <strong className="font-bold text-foreground">
-              その手順が何をしているのかが見えないこと
-            </strong>
-            です。「7÷3 の商が 2」と言われても、なぜ商が整数部分になるのかは分かりません。
-          </p>
-          <p className="mt-3">
-            そこで、1 を分母の数に分けた帯を並べ、分子のぶんだけ色をつけています。
-            まるごと塗れた帯の本数がそのまま整数部分、残りが分数部分です。
-            <strong className="font-bold text-foreground">
-              仮分数→帯分数でも、帯分数→仮分数でも図はまったく同じ
-            </strong>
-            にしてあります。向きが違うだけで見ているものは1つだ、と分かるようにするためです。
-          </p>
-          <p className="mt-3">
-            出題は両方向を毎回2問ずつ通します。仮分数から帯分数にはできても
-            逆はできない、ということが普通に起こるためです。
-          </p>
-        </div>
-      </div>
-    </main>
+        <p className="mt-3">
+          そこで、1 を分母の数に分けた帯を並べ、分子のぶんだけ色をつけています。
+          まるごと塗れた帯の本数がそのまま整数部分、残りが分数部分です。
+          <strong className="font-bold text-foreground">
+            仮分数→帯分数でも、帯分数→仮分数でも図はまったく同じ
+          </strong>
+          にしてあります。向きが違うだけで見ているものは1つだ、と分かるようにするためです。
+        </p>
+        <p className="mt-3">
+          出題は両方向を毎回2問ずつ通します。仮分数から帯分数にはできても
+          逆はできない、ということが普通に起こるためです。
+        </p>
+      </details>
+    </LessonFrame>
   );
 }

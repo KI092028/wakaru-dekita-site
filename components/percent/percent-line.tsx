@@ -112,12 +112,17 @@ export function PercentLine({ plan, placedAt, marker, active, onPlace, onMark, r
         ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="block w-full select-none"
-        style={{ touchAction: "none" }}
+        style={{ touchAction: active ? "none" : "auto" }}
         role="img"
         aria-label={`${plan.baseLabel} ${show(plan.baseValue)}${plan.unit} の数直線`}
       >
         {/* 上：量の線。目もりは最初からある */}
-        <text x={PAD_LEFT - 8} y={TOP_Y + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">
+        <text
+          x={PAD_LEFT - 8}
+          y={TOP_Y + 4}
+          textAnchor="end"
+          className="fill-muted-foreground text-[10px]"
+        >
           {plan.unit}
         </text>
         <line
@@ -158,7 +163,12 @@ export function PercentLine({ plan, placedAt, marker, active, onPlace, onMark, r
           {show(plan.baseValue)}
           {plan.unit}
         </text>
-        <text x={baseX} y={TOP_Y - 26} textAnchor="middle" className="fill-muted-foreground text-[9px]">
+        <text
+          x={baseX}
+          y={TOP_Y - 26}
+          textAnchor="middle"
+          className="fill-muted-foreground text-[9px]"
+        >
           {plan.baseLabel}
         </text>
 
@@ -186,7 +196,12 @@ export function PercentLine({ plan, placedAt, marker, active, onPlace, onMark, r
         )}
 
         {/* 下：割合の線。100% を置くまで目もりが無い */}
-        <text x={PAD_LEFT - 8} y={BOTTOM_Y + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">
+        <text
+          x={PAD_LEFT - 8}
+          y={BOTTOM_Y + 4}
+          textAnchor="end"
+          className="fill-muted-foreground text-[10px]"
+        >
           %
         </text>
         <line

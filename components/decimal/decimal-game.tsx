@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { RuleTable, SizeLine } from "@/components/decimal/size-line";
@@ -174,39 +177,44 @@ export function DecimalGame() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span>{problem.stage}</span>
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span>{problem.stage}</span>
+            </div>
+            <StepGuide current={done ? null : (step ?? null)} />
           </div>
-
-          <StepGuide current={done ? null : (step ?? null)} />
-
-          <div className="my-4 rounded-xl bg-muted px-4 py-3">
-            <p className="text-sm leading-relaxed">{problem.story}</p>
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-4 rounded-xl bg-muted px-4 py-3">
+              <p className="text-sm leading-relaxed">{problem.story}</p>
+            </div>
+            <p className="mb-2 text-center text-3xl font-bold tabular-nums">
+              {expressionOf(problem)}
+              <span className="mx-2 text-muted-foreground">=</span>
+              <span className={done ? "text-primary" : "text-muted-foreground/40"}>
+                {done ? problem.answer : "?"}
+              </span>
+            </p>
+            <div className="mb-3">
+              <SizeLine
+                plan={problem}
+                showAnswer={done}
+                showSides={!done}
+                picked={stepIndex >= 1 || done ? problem.bigger : picked}
+              />
+            </div>
           </div>
-
-          <p className="mb-2 text-center text-3xl font-bold tabular-nums">
-            {expressionOf(problem)}
-            <span className="mx-2 text-muted-foreground">=</span>
-            <span className={done ? "text-primary" : "text-muted-foreground/40"}>
-              {done ? problem.answer : "?"}
-            </span>
-          </p>
-
-          <div className="mb-3">
-            <SizeLine
-              plan={problem}
-              showAnswer={done}
-              showSides={!done}
-              picked={stepIndex >= 1 || done ? problem.bigger : picked}
-            />
-          </div>
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {done ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">そのとおり！</p>
@@ -223,7 +231,9 @@ export function DecimalGame() {
           ) : phase === "wrong" ? (
             <div className="text-center">
               <p className="mb-1 text-lg font-bold text-danger">おしい…</p>
-              {hint && <p className="mb-3 text-balance text-sm font-medium text-foreground">{hint}</p>}
+              {hint && (
+                <p className="mb-3 text-balance text-sm font-medium text-foreground">{hint}</p>
+              )}
               <Button
                 size="lg"
                 onClick={() => {
@@ -259,9 +269,10 @@ export function DecimalGame() {
               {step === "compute" && (
                 <>
                   <p className="mb-3 text-center text-3xl font-bold tabular-nums">
-                    {digits === "" ? "␣" : digits}
+                    {digits === "" ? "？" : digits}
                   </p>
                   <NumberPad
+                    keyboard
                     decimal
                     onDigit={(digit) => setInput((c) => appendDigit(c, digit, 3))}
                     onBackspace={() => setInput((c) => backspace(c))}
@@ -273,9 +284,9 @@ export function DecimalGame() {
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -283,7 +294,11 @@ function StepGuide({ current }: { current: DecimalStepKind | null }) {
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {DECIMAL_STEP_KINDS.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
@@ -326,8 +341,8 @@ function Result({
   const tip = worst ? decimalAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">
           小数のかけ算・わり算・けっか
         </p>

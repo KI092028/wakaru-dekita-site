@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { DivisionBoard } from "@/components/division/division-board";
@@ -114,7 +117,9 @@ export function LongDivisionGame({ level }: { level: DivisionLevel }) {
   if (problems === null || plan === null || problem === null) {
     return (
       <Card className="mx-auto max-w-lg">
-        <CardContent className="py-16 text-center text-muted-foreground">もんだいを準備しています…</CardContent>
+        <CardContent className="py-16 text-center text-muted-foreground">
+          もんだいを準備しています…
+        </CardContent>
       </Card>
     );
   }
@@ -192,34 +197,41 @@ export function LongDivisionGame({ level }: { level: DivisionLevel }) {
   const wrongValue = phase === "wrong" ? digits : "";
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span className="tabular-nums">
-              {problem.dividend} ÷ {problem.divisor}
-            </span>
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span className="tabular-nums">
+                {problem.dividend} ÷ {problem.divisor}
+              </span>
+            </div>
+            <StepGuide current={step?.kind ?? null} />
           </div>
-
-          <StepGuide current={step?.kind ?? null} />
-
-          <div key={shake} className={cn("my-6", shake > 0 && phase === "retry" && "wd-shake")}>
-            <DivisionBoard
-              plan={plan}
-              steps={steps}
-              stepIndex={stepIndex}
-              input={phase === "wrong" ? wrongValue : digits}
-              wrong={phase === "wrong"}
-              onColumnTap={(col) => {
-                if (phase === "wrong" || phase === "problemDone") return;
-                resolve(col);
-              }}
-            />
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div key={shake} className={cn("my-6", shake > 0 && phase === "retry" && "wd-shake")}>
+              <DivisionBoard
+                plan={plan}
+                steps={steps}
+                stepIndex={stepIndex}
+                input={phase === "wrong" ? wrongValue : digits}
+                wrong={phase === "wrong"}
+                onColumnTap={(col) => {
+                  if (phase === "wrong" || phase === "problemDone") return;
+                  resolve(col);
+                }}
+              />
+            </div>
           </div>
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {phase === "problemDone" ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">できた！</p>
@@ -233,7 +245,7 @@ export function LongDivisionGame({ level }: { level: DivisionLevel }) {
             </div>
           ) : phase === "wrong" ? (
             <div className="text-center">
-              <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+              <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
               {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
               <Button
                 size="lg"
@@ -257,6 +269,7 @@ export function LongDivisionGame({ level }: { level: DivisionLevel }) {
               )}
               {step?.input === "number" ? (
                 <NumberPad
+                  keyboard
                   onDigit={(digit) =>
                     setInput((current) => appendDigit(current, digit, stepMaxDigits(plan, step)))
                   }
@@ -267,16 +280,17 @@ export function LongDivisionGame({ level }: { level: DivisionLevel }) {
                 />
               ) : (
                 <p className="rounded-xl bg-muted/60 py-4 text-center text-sm text-muted-foreground">
-                  上の わくを タップしてね
+                  図の わくを えらぼう
                 </p>
               )}
             </>
           )}
-        </CardContent>
-      </Card>
-
-      <TimesTableAid divisor={plan.divisor} />
-    </div>
+        </div>
+      </LessonStage>
+      <div className={layout.aid}>
+        <TimesTableAid divisor={plan.divisor} />
+      </div>
+    </>
   );
 }
 
@@ -298,11 +312,17 @@ function StepGuide({ current }: { current: StepKind | null }) {
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {STEP_CYCLE.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
-              kind === current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+              kind === current
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground"
             )}
           >
             {STEP_LABEL[kind]}
@@ -339,8 +359,8 @@ function Result({
   const tip = history ? adviceFor(history.kind, level) : advice(errors, level);
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">わり算のひっ算・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {PROBLEM_COUNT} もん</span>
@@ -371,8 +391,8 @@ function Result({
               これまで {record?.sets} 回 やってみて
             </p>
             <p className="text-sm">
-              <span className="font-bold">{STEP_LABEL[history.kind]}</span> で とまることが
-              いちばん 多いよ
+              <span className="font-bold">{STEP_LABEL[history.kind]}</span> で とまることが いちばん
+              多いよ
               {history.ofSets >= 2 && history.sets >= 2 && (
                 <>
                   <br />
@@ -391,7 +411,11 @@ function Result({
             {tip.unit && (
               <>
                 <br />
-                <Link prefetch={false} href={`/learn/${tip.unit}`} className="font-bold text-primary underline">
+                <Link
+                  prefetch={false}
+                  href={`/learn/${tip.unit}`}
+                  className="font-bold text-primary underline"
+                >
                   {UNIT_TITLE[tip.unit]}のれんしゅうへ
                 </Link>
               </>

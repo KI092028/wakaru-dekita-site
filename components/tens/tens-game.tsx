@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { NumberPad } from "@/components/quiz/number-pad";
@@ -122,8 +125,8 @@ export function TensGame() {
     const mastered = masteredPairs(progress);
     const gained = mastered - masteredAtStart;
     return (
-      <Card className="mx-auto max-w-lg border-primary/30">
-        <CardContent className="py-12 text-center">
+      <Card className={ui.result} role="status">
+        <CardContent className={layout.summary}>
           <p className="mb-2 text-sm font-medium text-muted-foreground">10のなかま・けっか</p>
           <p className="mb-1 text-5xl font-bold text-primary">
             {score} <span className="text-2xl text-foreground">/ {TENS_QUESTION_COUNT} もん</span>
@@ -158,32 +161,39 @@ export function TensGame() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {index + 1} / {questions.length} もん目
-            </span>
-            <span>
-              おぼえた {masteredPairs(progress)} / {TOTAL_PAIR_KEYS} こ
-            </span>
-          </div>
-
-          <p className="mb-4 text-center text-3xl font-bold">{question && promptOf(question)}</p>
-
-          {question && (
-            <div className="mb-4 flex justify-center">
-              <TenFrame
-                filled={question.given}
-                label={`${question.given}こ ある。あと いくつ？`}
-              />
+    <>
+      <LessonStage
+        stepKey={[index, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {index + 1} / {questions.length} もん目
+              </span>
+              <span>
+                おぼえた {masteredPairs(progress)} / {TOTAL_PAIR_KEYS} こ
+              </span>
             </div>
-          )}
-
+          </div>
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <p className="mb-4 text-center text-3xl font-bold">{question && promptOf(question)}</p>
+            {question && (
+              <div className="mb-4 flex justify-center">
+                <TenFrame
+                  filled={question.given}
+                  label={`${question.given}こ ある。あと いくつ？`}
+                />
+              </div>
+            )}
+          </div>
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {phase === "wrong" ? (
             <div className="text-center">
-              <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+              <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
               {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
               <Button size="lg" onClick={() => setPhase("retry")}>
                 もういちど うってみる
@@ -195,9 +205,10 @@ export function TensGame() {
                 <p className="mb-3 text-center text-sm font-medium text-muted-foreground">{hint}</p>
               )}
               <p className="mb-3 text-center text-3xl font-bold tabular-nums">
-                {digits === "" ? "␣" : digits}
+                {digits === "" ? "？" : digits}
               </p>
               <NumberPad
+                keyboard
                 onDigit={(digit) => setInput((c) => appendDigit(c, digit, 2))}
                 onBackspace={() => setInput((c) => backspace(c))}
                 onPrimary={commit}
@@ -206,16 +217,17 @@ export function TensGame() {
               />
             </>
           )}
-        </CardContent>
-      </Card>
-
-      <PairMap progress={progress} />
-    </div>
+        </div>
+      </LessonStage>
+      <div className={layout.aid}>
+        <PairMap hiddenPair={question?.given} progress={progress} />
+      </div>
+    </>
   );
 }
 
 /** 9つの なかま。**全部うまるのが見える**ようにいつも出しておく。 */
-function PairMap({ progress }: { progress: TensProgress }) {
+function PairMap({ progress, hiddenPair }: { progress: TensProgress; hiddenPair?: number }) {
   return (
     <div className="rounded-2xl border p-3">
       <p className="mb-2 text-center text-xs font-bold text-muted-foreground">10の なかま</p>
@@ -236,7 +248,8 @@ function PairMap({ progress }: { progress: TensProgress }) {
                       : "border-border text-muted-foreground"
               )}
             >
-              {n}と{10 - n}
+              {status === "mastered" ? "✓ " : status === "weak" ? "△ " : ""}
+              {n}と{hiddenPair === n || hiddenPair === 10 - n ? "？" : 10 - n}
             </span>
           );
         })}

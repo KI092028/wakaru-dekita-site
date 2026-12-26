@@ -139,9 +139,13 @@ export function ProtractorBoard({
       ref={svgRef}
       viewBox={`0 0 ${VIEW_BOX.width} ${VIEW_BOX.height}`}
       className="mx-auto block w-full max-w-md select-none"
-      style={{ touchAction: "none" }}
+      style={{ touchAction: grabbable ? "none" : "auto" }}
       role="img"
-      aria-label={`分度器で 角を はかる 図。いまの 手は ${step}`}
+      aria-label={
+        hideProtractor
+          ? "大きさを予想する角"
+          : `分度器で角をはかる図。${step === "place" ? "中心を合わせよう" : step === "align" ? "辺を合わせよう" : "目もりを読もう"}`
+      }
     >
       {/* 測る角 */}
       <g className="stroke-foreground" strokeWidth={2.5} strokeLinecap="round">
@@ -172,79 +176,81 @@ export function ProtractorBoard({
 
       {/* 分度器。目分量の手では出さない */}
       {!hideProtractor && (
-      <g
-        transform={`translate(${pose.x} ${pose.y}) rotate(${-pose.rotation})`}
-        onPointerDown={handleDown}
-        onPointerMove={handleMove}
-        onPointerUp={handleUp}
-        onPointerCancel={handleUp}
-        className={cn(grabbable && "cursor-grab")}
-      >
-        <path
-          d={`M ${-R} 0 A ${R} ${R} 0 0 1 ${R} 0 Z`}
-          className={cn(
-            "fill-primary/10 stroke-primary",
-            grabbable && "hover:fill-primary/20"
-          )}
-          strokeWidth={2}
-        />
-
-        <g className="stroke-primary" strokeWidth={1}>
-          {TICKS.map(({ t, outer, inner }) => (
-            <line key={t} x1={outer.x} y1={outer.y} x2={inner.x} y2={inner.y} />
-          ))}
-        </g>
-
-        {/* 2つの目もりを分ける線。紙の分度器と同じで、これがないと どちらの数字か分からない */}
-        <path
-          d={`M ${-(R - 36)} 0 A ${R - 36} ${R - 36} 0 0 1 ${R - 36} 0`}
-          className="fill-none stroke-primary/50"
-          strokeWidth={1}
-        />
-
-        {/* 右はしが0の目もり */}
-        <g className="fill-foreground" fontSize={10} textAnchor="middle" dominantBaseline="middle">
-          {LABELS.map((value) => {
-            const p = on(R - 25, value);
-            return (
-              <text key={`r${value}`} x={p.x} y={p.y}>
-                {value}
-              </text>
-            );
-          })}
-        </g>
-        {/* 左はしが0の目もり */}
         <g
-          className="fill-muted-foreground"
-          fontSize={10}
-          textAnchor="middle"
-          dominantBaseline="middle"
+          transform={`translate(${pose.x} ${pose.y}) rotate(${-pose.rotation})`}
+          onPointerDown={handleDown}
+          onPointerMove={handleMove}
+          onPointerUp={handleUp}
+          onPointerCancel={handleUp}
+          className={cn(grabbable && "cursor-grab")}
         >
-          {LABELS.map((value) => {
-            const p = on(R - 48, value);
-            return (
-              <text key={`l${value}`} x={p.x} y={p.y}>
-                {180 - value}
-              </text>
-            );
-          })}
-        </g>
+          <path
+            d={`M ${-R} 0 A ${R} ${R} 0 0 1 ${R} 0 Z`}
+            className={cn("fill-primary/10 stroke-primary", grabbable && "hover:fill-primary/20")}
+            strokeWidth={2}
+          />
 
-        {/* まっすぐなへり（0の線）と、中心のしるし */}
-        <line
-          x1={-R}
-          y1={0}
-          x2={R}
-          y2={0}
-          className={cn(side !== null ? "stroke-success" : "stroke-primary")}
-          strokeWidth={3}
-        />
-        <g className={cn(side !== null ? "stroke-success" : "stroke-primary")} strokeWidth={2}>
-          <circle r={5} className="fill-none" />
-          <line x1={-9} y1={0} x2={9} y2={0} />
-          <line x1={0} y1={-9} x2={0} y2={9} />
+          <g className="stroke-primary" strokeWidth={1}>
+            {TICKS.map(({ t, outer, inner }) => (
+              <line key={t} x1={outer.x} y1={outer.y} x2={inner.x} y2={inner.y} />
+            ))}
+          </g>
+
+          {/* 2つの目もりを分ける線。紙の分度器と同じで、これがないと どちらの数字か分からない */}
+          <path
+            d={`M ${-(R - 36)} 0 A ${R - 36} ${R - 36} 0 0 1 ${R - 36} 0`}
+            className="fill-none stroke-primary/50"
+            strokeWidth={1}
+          />
+
+          {/* 右はしが0の目もり */}
+          <g
+            className="fill-foreground"
+            fontSize={10}
+            textAnchor="middle"
+            dominantBaseline="middle"
+          >
+            {LABELS.map((value) => {
+              const p = on(R - 25, value);
+              return (
+                <text key={`r${value}`} x={p.x} y={p.y}>
+                  {value}
+                </text>
+              );
+            })}
+          </g>
+          {/* 左はしが0の目もり */}
+          <g
+            className="fill-muted-foreground"
+            fontSize={10}
+            textAnchor="middle"
+            dominantBaseline="middle"
+          >
+            {LABELS.map((value) => {
+              const p = on(R - 48, value);
+              return (
+                <text key={`l${value}`} x={p.x} y={p.y}>
+                  {180 - value}
+                </text>
+              );
+            })}
+          </g>
+
+          {/* まっすぐなへり（0の線）と、中心のしるし */}
+          <line
+            x1={-R}
+            y1={0}
+            x2={R}
+            y2={0}
+            className={cn(side !== null ? "stroke-success" : "stroke-primary")}
+            strokeWidth={3}
+          />
+          <g className={cn(side !== null ? "stroke-success" : "stroke-primary")} strokeWidth={2}>
+            <circle r={5} className="fill-none" />
+            <line x1={-9} y1={0} x2={9} y2={0} />
+            <line x1={0} y1={-9} x2={0} y2={9} />
+          </g>
         </g>
-      </g>
       )}
 
       {reveal && side !== null && (

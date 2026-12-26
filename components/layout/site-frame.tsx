@@ -5,20 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import styles from "@/components/learn/catalog.module.css";
-import { SiteFooter } from "./SiteFooter";
-import { SiteHeader } from "./SiteHeader";
-
-const lessonPaths = new Set([
-  "/learn/product-game",
-  "/learn/romaji",
-  "/learn/fractions",
-  "/learn/add-sub",
-  "/learn/times-table",
-  "/learn/capitals",
-  "/learn/prefectures",
-  "/learn/triangle-area",
-  "/learn/area-perimeter",
-]);
 
 const footLinks = [
   ["/learn", "教材を ぜんぶ見る"],
@@ -30,24 +16,27 @@ const footLinks = [
   ["/contact", "お問い合わせ"],
 ];
 
-export function SiteFrame({ children, lessonRoutes }: { children: ReactNode; lessonRoutes: string[] }) {
+export function SiteFrame({
+  children,
+  lessonRoutes,
+}: {
+  children: ReactNode;
+  lessonRoutes: string[];
+}) {
   const path = usePathname();
   const home = path === "/" || path === "/index.html";
   const route = path.replace(/\.html$/, "");
-  const lesson = lessonPaths.has(route);
-  // 従来表示を残すのは未移行の教材だけ。見つからないURLにも共通の案内を出す。
-  const themed = lesson || !lessonRoutes.includes(route);
+  const lesson = lessonRoutes.includes(route);
   const lastCard = useRef("");
   const [large, setLarge] = useState(false);
 
   useEffect(() => {
-    if (!themed) return;
     try {
       setLarge(sessionStorage.getItem("catalog-large-text") === "yes");
     } catch {
       // 保存を制限した端末でも、この画面では切り替えられる。
     }
-  }, [themed]);
+  }, []);
 
   function toggleSize() {
     setLarge(!large);
@@ -67,16 +56,6 @@ export function SiteFrame({ children, lessonRoutes }: { children: ReactNode; les
       card.scrollIntoView({ block: "nearest" });
     }
   }, [home]);
-
-  if (!themed) {
-    return (
-      <>
-        <SiteHeader />
-        {children}
-        <SiteFooter />
-      </>
-    );
-  }
 
   return (
     <div

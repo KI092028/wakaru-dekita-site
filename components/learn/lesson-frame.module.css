@@ -243,3 +243,15 @@
     display: none;
   }
 }
+
+/* 編集用の道具は、やり直しボタンを置かずに戻り先と使い方を並べる。 */
+@media (max-width: 940px) and (orientation: portrait), (max-width: 759px) {
+  .toolbar:not(:has(button:nth-of-type(2))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media print {
+  .lesson:has(:global(.wd-print-area)) .toolbar {
+    display: none;
+  }
+}

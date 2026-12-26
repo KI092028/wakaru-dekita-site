@@ -41,6 +41,7 @@ export function NumberPlaces({ plan, interactive, onPick, picked, reveal, showKe
             key={exp}
             type="button"
             disabled={!interactive}
+            aria-pressed={isPicked}
             onClick={() => onPick(exp)}
             className={cn(
               "flex w-[3.1rem] flex-col items-center rounded-xl border-2 px-1 py-2 transition-colors sm:w-16",
@@ -66,6 +67,9 @@ export function NumberPlaces({ plan, interactive, onPick, picked, reveal, showKe
             <span className="mt-0.5 text-[9px] leading-tight text-muted-foreground sm:text-[10px]">
               {placeName(exp)}
             </span>
+            {showKeep && (isKeep || isLook) && (
+              <span className="text-xs font-bold">{isLook ? "見る" : "残す"}</span>
+            )}
           </button>
         );
       })}

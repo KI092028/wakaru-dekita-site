@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProtractorBoard } from "@/components/protractor/protractor-board";
@@ -13,6 +16,7 @@ import {
   ANGLE_PROBLEM_COUNT,
   ANGLE_STORAGE_KEY,
   generateAngleProblems,
+  clampPose,
   type AngleProblem,
 } from "@/lib/protractor/generate";
 import { nearestAlignment, type Pose } from "@/lib/protractor/plan";
@@ -225,30 +229,37 @@ export function AngleGame() {
   const done = phase === "problemDone";
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span>分度器を 動かして はかろう</span>
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span>分度器を 動かして はかろう</span>
+            </div>
+            <StepGuide current={done ? null : (step ?? null)} />
           </div>
-
-          <StepGuide current={done ? null : step ?? null} />
-
-          <div className="my-4">
-            <ProtractorBoard
-              plan={problem}
-              pose={pose}
-              step={step ?? "read"}
-              interactive={(phase === "answering" || phase === "retry") && step !== "guess"}
-              onPoseChange={setPose}
-              reveal={done}
-              hideProtractor={step === "guess"}
-            />
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-4">
+              <ProtractorBoard
+                plan={problem}
+                pose={pose}
+                step={step ?? "read"}
+                interactive={(phase === "answering" || phase === "retry") && step !== "guess"}
+                onPoseChange={setPose}
+                reveal={done}
+                hideProtractor={step === "guess"}
+              />
+            </div>
           </div>
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {done ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">はかれた！</p>
@@ -273,7 +284,7 @@ export function AngleGame() {
             </div>
           ) : phase === "wrong" ? (
             <div className="text-center">
-              <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+              <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
               {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
               <Button
                 size="lg"
@@ -291,18 +302,55 @@ export function AngleGame() {
                 {step ? protractorStepPrompt(step) : ""}
               </p>
               {step === "read" || step === "guess" ? (
-                <NumberPad
-                  onDigit={(digit) => setInput((c) => appendDigit(c, digit, MAX_DIGITS))}
-                  onBackspace={() => setInput((c) => backspace(c))}
-                  onPrimary={commit}
-                  primaryLabel={step === "guess" ? "これで 予想する" : "けってい"}
-                  primaryEnabled={digits !== ""}
-                />
+                <>
+                  <p className={ui.digits} aria-live="polite">
+                    {digits || "？"}°
+                  </p>
+                  {hint && <p className={ui.hint}>{hint}</p>}
+                  <NumberPad
+                    keyboard
+                    onDigit={(digit) => setInput((c) => appendDigit(c, digit, MAX_DIGITS))}
+                    onBackspace={() => setInput((c) => backspace(c))}
+                    onPrimary={commit}
+                    primaryLabel={step === "guess" ? "これで 予想する" : "けってい"}
+                    primaryEnabled={digits !== ""}
+                  />
+                </>
               ) : (
                 <div className="text-center">
                   {phase === "retry" && hint && (
                     <p className="mb-3 text-sm font-medium text-muted-foreground">{hint}</p>
                   )}
+                  <div className={layout.adjust}>
+                    {step === "place"
+                      ? (
+                          [
+                            ["左へ", -10, 0],
+                            ["上へ", 0, -10],
+                            ["下へ", 0, 10],
+                            ["右へ", 10, 0],
+                          ] as const
+                        ).map(([label, dx, dy]) => (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() =>
+                              setPose((p) => ({ ...p, ...clampPose(p.x + dx, p.y + dy) }))
+                            }
+                          >
+                            {label}
+                          </button>
+                        ))
+                      : [-5, 5].map((delta) => (
+                          <button
+                            key={delta}
+                            type="button"
+                            onClick={() => setPose((p) => ({ ...p, rotation: p.rotation + delta }))}
+                          >
+                            {delta < 0 ? "右に" : "左に"} 5°
+                          </button>
+                        ))}
+                  </div>
                   <Button size="lg" onClick={commit}>
                     これで いい
                   </Button>
@@ -310,9 +358,9 @@ export function AngleGame() {
               )}
             </>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -321,7 +369,11 @@ function StepGuide({ current }: { current: ProtractorStepKind | null }) {
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {PROTRACTOR_STEP_KINDS.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
@@ -369,8 +421,8 @@ function Result({
   const tip = worst ? protractorAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">角の大きさ・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {ANGLE_PROBLEM_COUNT} もん</span>

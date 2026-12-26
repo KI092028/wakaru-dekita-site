@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { ColumnBoard } from "@/components/column/column-board";
@@ -109,7 +112,9 @@ export function ColumnGame({ mode }: { mode: ColumnMode }) {
   if (problems === null || plan === null || problem === null) {
     return (
       <Card className="mx-auto max-w-lg">
-        <CardContent className="py-16 text-center text-muted-foreground">もんだいを準備しています…</CardContent>
+        <CardContent className="py-16 text-center text-muted-foreground">
+          もんだいを準備しています…
+        </CardContent>
       </Card>
     );
   }
@@ -183,33 +188,44 @@ export function ColumnGame({ mode }: { mode: ColumnMode }) {
   const wrongValue = phase === "wrong" ? digits : "";
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {problemIndex + 1} / {problems.length} もん目
-            </span>
-            <span className="tabular-nums">{problem.headline}</span>
-          </div>
-
-          <StepGuide current={step?.kind ?? null} op={plan.op} hasDecimal={problem.decimal !== undefined} />
-
-          <div key={shake} className={cn("my-6", shake > 0 && phase === "retry" && "wd-shake")}>
-            <ColumnBoard
-              plan={plan}
-              steps={steps}
-              decimal={problem.decimal}
-              stepIndex={stepIndex}
-              input={phase === "wrong" ? wrongValue : digits}
-              wrong={phase === "wrong"}
-              onColumnTap={(index) => {
-                if (phase === "wrong" || phase === "problemDone") return;
-                resolve(index);
-              }}
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              <span>
+                {problemIndex + 1} / {problems.length} もん目
+              </span>
+              <span className="tabular-nums">{problem.headline}</span>
+            </div>
+            <StepGuide
+              current={step?.kind ?? null}
+              op={plan.op}
+              hasDecimal={problem.decimal !== undefined}
             />
           </div>
-
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div key={shake} className={cn("my-6", shake > 0 && phase === "retry" && "wd-shake")}>
+              <ColumnBoard
+                plan={plan}
+                steps={steps}
+                decimal={problem.decimal}
+                stepIndex={stepIndex}
+                input={phase === "wrong" ? wrongValue : digits}
+                wrong={phase === "wrong"}
+                onColumnTap={(index) => {
+                  if (phase === "wrong" || phase === "problemDone") return;
+                  resolve(index);
+                }}
+              />
+            </div>
+          </div>
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           {phase === "problemDone" ? (
             <div className="text-center">
               <p className="wd-pop-in mb-2 text-lg font-bold text-success">できた！</p>
@@ -222,7 +238,7 @@ export function ColumnGame({ mode }: { mode: ColumnMode }) {
             </div>
           ) : phase === "wrong" ? (
             <div className="text-center">
-              <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+              <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
               {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
               <Button
                 size="lg"
@@ -241,6 +257,7 @@ export function ColumnGame({ mode }: { mode: ColumnMode }) {
               </p>
               {step?.input === "number" ? (
                 <NumberPad
+                  keyboard
                   onDigit={(digit) => setInput((c) => appendDigit(c, digit, MAX_DIGITS))}
                   onBackspace={() => setInput((c) => backspace(c))}
                   onPrimary={() => digits !== "" && resolve(Number(digits))}
@@ -249,14 +266,14 @@ export function ColumnGame({ mode }: { mode: ColumnMode }) {
                 />
               ) : (
                 <p className="rounded-xl bg-muted/60 py-4 text-center text-sm text-muted-foreground">
-                  上の わくを タップしてね
+                  図の わくを えらぼう
                 </p>
               )}
             </>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -276,11 +293,17 @@ function StepGuide({
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {cycle.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
-              kind === current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+              kind === current
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground"
             )}
           >
             {COLUMN_STEP_LABEL[kind]}
@@ -308,9 +331,10 @@ function Result({
   onRestart: () => void;
 }) {
   const stumbles = COLUMN_STEP_KINDS.filter((kind) => errors[kind] > 0);
-  const history = record !== null && record.sets >= 2
-    ? weakness(record, COLUMN_STEP_KINDS, COLUMN_ADVICE_PRIORITY)
-    : null;
+  const history =
+    record !== null && record.sets >= 2
+      ? weakness(record, COLUMN_STEP_KINDS, COLUMN_ADVICE_PRIORITY)
+      : null;
 
   const worst = history
     ? (history.kind as ColumnStepKind)
@@ -318,8 +342,8 @@ function Result({
   const tip = worst ? columnAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">{MODE_TITLE[mode]}・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {ROUND_COUNT} もん</span>
@@ -328,7 +352,9 @@ function Result({
 
         {stumbles.length > 0 ? (
           <div className="mb-6 rounded-xl bg-muted/60 px-4 py-3 text-left">
-            <p className="mb-2 text-center text-xs font-bold text-muted-foreground">まよった ところ</p>
+            <p className="mb-2 text-center text-xs font-bold text-muted-foreground">
+              まよった ところ
+            </p>
             <ul className="space-y-1 text-sm">
               {stumbles.map((kind) => (
                 <li key={kind} className="flex justify-between">
@@ -368,7 +394,11 @@ function Result({
             {tip.unit && (
               <>
                 <br />
-                <Link prefetch={false} href={`/learn/${tip.unit}`} className="font-bold text-primary underline">
+                <Link
+                  prefetch={false}
+                  href={`/learn/${tip.unit}`}
+                  className="font-bold text-primary underline"
+                >
                   {UNIT_TITLE[tip.unit]}のれんしゅうへ
                 </Link>
               </>

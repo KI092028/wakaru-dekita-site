@@ -1,6 +1,7 @@
 import { pageMetadata } from "@/lib/page-metadata";
 
-import { CatalogBackLink } from "@/components/learn/catalog-navigation";
+import { LessonFrame } from "@/components/learn/lesson-frame";
+import { lessonUnit } from "@/lib/quiz/units";
 import { MultiplyGame } from "@/components/multiply/multiply-game";
 
 export const metadata = pageMetadata("/learn/column-multiply", {
@@ -11,15 +12,17 @@ export const metadata = pageMetadata("/learn/column-multiply", {
 
 export default function ColumnMultiplyPage() {
   return (
-    <main className="flex-1 bg-muted/30 py-12">
-      <div className="mx-auto max-w-3xl px-6">
-        <CatalogBackLink />
-        <h1 className="mb-2 text-center text-2xl font-bold">かけ算のひっ算</h1>
-        <p className="mb-10 text-center text-sm text-muted-foreground">
-          3〜4年生向け・2だんめは ひとつ 左から 書きはじめる
-        </p>
-        <MultiplyGame />
-      </div>
-    </main>
+    <LessonFrame
+      unit={lessonUnit("column-multiply")}
+      restartable
+      help={
+        <ol>
+          <li>かける数の 一の位から はじめよう。</li>
+          <li>２だん目は 書きはじめる 位を えらぼう。さいごに たし合わせよう。</li>
+        </ol>
+      }
+    >
+      <MultiplyGame />
+    </LessonFrame>
   );
 }

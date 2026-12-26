@@ -1,9 +1,10 @@
 "use client";
 
+import { useLessonKeys } from "@/components/learn/use-lesson-input";
 import { cn } from "@/lib/utils";
 
 /**
- * 画面内に置く数字キーパッド。3単元で共通。
+ * 画面内に置く数字キーパッド。各教材で共通。
  *
  * 端末のキーボードを出さないのは、低学年には操作が難しく、
  * 画面の半分が覆われて問題文が見えなくなるため。
@@ -23,6 +24,8 @@ type Props = {
   /** 入力がそろっていないあいだは押せない */
   primaryEnabled: boolean;
   disabled?: boolean;
+  /** 教材側で独自のキー処理を持つ場合は使わない。 */
+  keyboard?: boolean;
   /**
    * 小数点のキーを出す。
    *
@@ -38,9 +41,19 @@ export function NumberPad({
   onPrimary,
   primaryLabel,
   primaryEnabled,
+  keyboard = false,
   disabled = false,
   decimal = false,
 }: Props) {
+  useLessonKeys((key) => {
+    if (!keyboard || disabled) return false;
+    if (/^[0-9]$/.test(key) || (decimal && key === ".")) onDigit(key);
+    else if (key === "Backspace") onBackspace();
+    else if (key === "Enter" && primaryEnabled) onPrimary();
+    else return false;
+    return true;
+  });
+
   const keyClass =
     "h-14 rounded-2xl border-2 border-input bg-background text-2xl font-bold transition-colors " +
     "hover:border-primary hover:bg-primary/5 active:bg-primary/10 " +

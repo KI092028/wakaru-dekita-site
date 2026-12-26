@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { BOARD_COLUMNS, type FactorKind } from "@/lib/factors/plan";
 
 /**
- * 1〜24 を並べた盤。
+ * 倍数は1〜36、約数は1〜24を並べた盤。
  *
  * ## しるしを重ねる
  *
@@ -33,7 +33,7 @@ type Props = {
 export function NumberBoard({ max, markedA, markedB, kind, onTap, highlight = null }: Props) {
   return (
     <div
-      className="mx-auto grid gap-1.5"
+      className="mx-auto grid gap-0.5 sm:gap-1.5"
       style={{ gridTemplateColumns: `repeat(${BOARD_COLUMNS}, minmax(0, 1fr))`, maxWidth: "22rem" }}
       role="group"
       aria-label={`1から${max}までの数の盤`}
@@ -50,9 +50,9 @@ export function NumberBoard({ max, markedA, markedB, kind, onTap, highlight = nu
             onClick={() => onTap?.(n)}
             disabled={onTap === undefined}
             aria-pressed={inA || inB}
-            aria-label={`${n}${both ? `（両方の${kind === "multiple" ? "倍数" : "約数"}）` : ""}`}
+            aria-label={`${n}${both ? "（両方）" : inA ? "（１つ目）" : inB ? "（２つ目）" : ""}`}
             className={cn(
-              "flex aspect-square items-center justify-center rounded-lg border-2 text-base font-bold tabular-nums transition-colors",
+              "relative flex aspect-square min-h-[44px] items-center justify-center rounded-lg border-2 text-base font-bold tabular-nums transition-colors",
               "disabled:cursor-default",
               both
                 ? "border-success bg-success/25 text-success ring-2 ring-success ring-offset-1"
@@ -61,11 +61,19 @@ export function NumberBoard({ max, markedA, markedB, kind, onTap, highlight = nu
                   : inB
                     ? "border-secondary bg-secondary/15 text-secondary"
                     : "border-border bg-background text-muted-foreground",
-              chosen && "scale-110 border-success bg-success text-white ring-2",
+              chosen && "border-success bg-success text-white ring-2",
               onTap !== undefined && !both && "hover:border-primary"
             )}
           >
             {n}
+            {(inA || inB) && (
+              <span
+                aria-hidden="true"
+                className="absolute top-0 right-0.5 text-[10px] leading-none"
+              >
+                {both ? "◎" : inA ? "○" : "△"}
+              </span>
+            )}
           </button>
         );
       })}
@@ -86,18 +94,19 @@ export function BoardLegend({
   showBoth: boolean;
 }) {
   const word = kind === "multiple" ? "倍数" : "約数";
-  const chip = "inline-flex items-center gap-1.5 rounded-full border-2 px-2.5 py-1 text-xs font-bold";
+  const chip =
+    "inline-flex items-center gap-1.5 rounded-full border-2 px-2.5 py-1 text-xs font-bold";
   return (
     <div className="mb-3 flex flex-wrap justify-center gap-2">
       <span className={cn(chip, "border-primary bg-primary/15 text-primary")}>
-        {a}の{word}
+        ○ {a}の{word}
       </span>
       <span className={cn(chip, "border-secondary bg-secondary/15 text-secondary")}>
-        {b}の{word}
+        △ {b}の{word}
       </span>
       {showBoth && (
         <span className={cn(chip, "border-success bg-success/25 text-success")}>
-          両方＝公{word}
+          ◎ 両方＝公{word}
         </span>
       )}
     </div>

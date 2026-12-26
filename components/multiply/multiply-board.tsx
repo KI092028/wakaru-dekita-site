@@ -33,7 +33,7 @@ type Props = {
   onColumnTap: (column: number) => void;
 };
 
-const CELL = "flex h-10 items-center justify-center text-2xl font-bold tabular-nums";
+const CELL = "flex h-11 items-center justify-center text-2xl font-bold tabular-nums";
 const CARRY = "flex h-6 items-center justify-center text-sm font-bold";
 
 function Cell({ children, className }: { children?: ReactNode; className?: string }) {
@@ -65,7 +65,7 @@ export function MultiplyBoard({ plan, steps, stepIndex, input, wrong, onColumnTa
   const firstStepOf = (partial: number) => steps.findIndex((s) => s.partial === partial);
   const firstAdd = steps.findIndex((s) => s.kind === "add");
 
-  const gridTemplate = `auto ${columns.map(() => "2.5rem").join(" ")}`;
+  const gridTemplate = `auto ${columns.map(() => "2.75rem").join(" ")}`;
 
   /** 上の数・下の数の1行。けた数を超える位には何も書かない。 */
   const operandRow = (value: number, valueWidth: number, sign: string, underline: boolean) => (
@@ -90,8 +90,7 @@ export function MultiplyBoard({ plan, steps, stepIndex, input, wrong, onColumnTa
         const choosingStart = current?.kind === "shift" && current.partial === j;
         // くり上がりを書く場所は空けておくが、まだ書きはじめていない段では
         // ただの空白になってしまうので、九九に入ってから出す
-        const hasCarry =
-          !choosingStart && steps.some((s) => s.kind === "carry" && s.partial === j);
+        const hasCarry = !choosingStart && steps.some((s) => s.kind === "carry" && s.partial === j);
         // 2だんめまで書けたら、そこで線を引いて たし算に入る
         const underline = plan.sumPlan !== null && j === plan.partials.length - 1;
 

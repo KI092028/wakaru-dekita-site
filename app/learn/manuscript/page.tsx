@@ -1,6 +1,7 @@
 import { pageMetadata } from "@/lib/page-metadata";
 
-import { CatalogBackLink } from "@/components/learn/catalog-navigation";
+import { LessonFrame } from "@/components/learn/lesson-frame";
+import { lessonUnit } from "@/lib/quiz/units";
 import { ManuscriptEditor } from "@/components/manuscript/manuscript-editor";
 
 export const metadata = pageMetadata("/learn/manuscript", {
@@ -11,17 +12,22 @@ export const metadata = pageMetadata("/learn/manuscript", {
 
 export default function ManuscriptPage() {
   return (
-    <main className="flex-1 bg-muted/30 py-12 print:bg-white print:py-0">
-      <div className="mx-auto max-w-3xl px-6 print:max-w-none print:px-0">
-        <div className="print:hidden">
-          <CatalogBackLink />
-          <h1 className="mb-2 text-center text-2xl font-bold">原稿用紙</h1>
-          <p className="mb-8 text-center text-sm text-muted-foreground">
-            国語・全学年／300字づめ（15行 × 20マス）・A4で印刷できます
-          </p>
-        </div>
-        <ManuscriptEditor />
-      </div>
-    </main>
+    <LessonFrame
+      unit={lessonUnit("manuscript")}
+      help={
+        <ol>
+          <li>
+            文章を 入れると、原稿用紙の マスに 文字が 並びます。改行すると 次の行に 移ります。
+          </li>
+          <li>縦書きと 横書きを 切りかえられます。印刷では １まいに 300字まで 入ります。</li>
+          <li>
+            下書きは このブラウザに 残ります。共有の端末では、使い終わったら「消す」で
+            消しましょう。
+          </li>
+        </ol>
+      }
+    >
+      <ManuscriptEditor />
+    </LessonFrame>
   );
 }

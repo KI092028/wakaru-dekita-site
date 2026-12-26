@@ -3,25 +3,17 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { LessonStage } from "@/components/learn/lesson-frame";
+import ui from "@/components/learn/practice.module.css";
+import layout from "@/components/learn/steps.module.css";
 import { FinishActions } from "@/components/learn/finish-actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { ClockFace } from "@/components/clock/clock-face";
 import { NumberPad } from "@/components/quiz/number-pad";
 import { cn } from "@/lib/utils";
 
-import {
-  CLOCK_PROBLEM_COUNT,
-  CLOCK_STORAGE_KEY,
-  generateClockPlans,
-} from "@/lib/clock/generate";
-import {
-  clockText,
-  hourOf,
-  isAtTime,
-  isMoved,
-  minuteOf,
-  type ClockPlan,
-} from "@/lib/clock/plan";
+import { CLOCK_PROBLEM_COUNT, CLOCK_STORAGE_KEY, generateClockPlans } from "@/lib/clock/generate";
+import { clockText, hourOf, isAtTime, isMoved, minuteOf, type ClockPlan } from "@/lib/clock/plan";
 import {
   CLOCK_ADVICE_PRIORITY,
   CLOCK_STEP_KINDS,
@@ -217,42 +209,58 @@ export function ClockGame() {
   const moved = movedFrom === null ? 0 : minutes - movedFrom;
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <div className="mb-4 text-sm text-muted-foreground">
-            {problemIndex + 1} / {problems.length} もん目
+    <>
+      <LessonStage
+        stepKey={[problemIndex, stepIndex, phase].join("-")}
+        status={
+          <div className={`${ui.status} ${layout.status}`} aria-live="polite">
+            <div className={layout.progress}>
+              {problemIndex + 1} / {problems.length} もん目
+            </div>
+            <StepGuide current={done ? null : (step ?? null)} />
           </div>
-
-          <StepGuide current={done ? null : (step ?? null)} />
-
-          <div className="my-4 rounded-xl bg-muted px-4 py-3 text-center">
-            <p className="text-base font-bold">{problem.question}</p>
+        }
+        activity={
+          <div className={`${ui.board} ${layout.board}`}>
+            <div className="my-4 rounded-xl bg-muted px-4 py-3 text-center">
+              <p className="text-base font-bold">{problem.question}</p>
+            </div>
+            <ClockFace
+              minutes={minutes}
+              onChange={setMinutes}
+              interactive={active && (step === "set" || step === "advance")}
+              settled={
+                done || (step === "advance" && isAtTime(minutes, problem.start) && moved === 0)
+              }
+            />
+            {step === "advance" && (
+              <p className="mt-2 text-center text-sm">
+                <span className="text-muted-foreground">動かした ぶん </span>
+                <span
+                  className={cn(
+                    "text-lg font-bold tabular-nums",
+                    moved === problem.delta ? "text-success" : "text-foreground"
+                  )}
+                >
+                  {moved > 0 ? `+${moved}` : moved}
+                </span>
+                <span className="text-muted-foreground"> 分</span>
+              </p>
+            )}
+            {active && (step === "set" || step === "advance") && (
+              <div className={layout.adjust}>
+                {[-60, -5, 5, 60].map((delta) => (
+                  <button type="button" key={delta} onClick={() => setMinutes((v) => v + delta)}>
+                    {delta > 0 ? "＋" : "−"}
+                    {Math.abs(delta) === 60 ? "1時間" : "5分"}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-
-          <ClockFace
-            minutes={minutes}
-            onChange={setMinutes}
-            interactive={active && (step === "set" || step === "advance")}
-            settled={done || (step === "advance" && isAtTime(minutes, problem.start) && moved === 0)}
-          />
-
-          {/* 動かした量。すすめる手のあいだだけ出す */}
-          {step === "advance" && (
-            <p className="mt-2 text-center text-sm">
-              <span className="text-muted-foreground">動かした ぶん </span>
-              <span
-                className={cn(
-                  "text-lg font-bold tabular-nums",
-                  moved === problem.delta ? "text-success" : "text-foreground"
-                )}
-              >
-                {moved > 0 ? `+${moved}` : moved}
-              </span>
-              <span className="text-muted-foreground"> 分</span>
-            </p>
-          )}
-
+        }
+      >
+        <div className={`${ui.panel} ${layout.panel}`}>
           <div className="mt-4">
             {done ? (
               <div className="text-center">
@@ -264,7 +272,7 @@ export function ClockGame() {
               </div>
             ) : phase === "wrong" ? (
               <div className="text-center">
-                <p className="mb-1 text-lg font-bold text-danger">ざんねん…</p>
+                <p className="mb-1 text-lg font-bold text-danger">もう一度 考えよう</p>
                 {hint && <p className="mb-3 text-sm font-medium text-foreground">{hint}</p>}
                 <Button size="lg" onClick={() => setPhase("retry")}>
                   もういちど やってみる
@@ -301,22 +309,21 @@ export function ClockGame() {
                   <div>
                     <p className="mb-3 text-center text-3xl font-bold tabular-nums">
                       <span className={cn(slot === "hour" && "text-primary")}>
-                        {hour === "" ? "␣" : hour}
+                        {hour === "" ? "？" : hour}
                       </span>
                       <span className="mx-0.5 text-lg font-medium">時</span>
                       <span className={cn(slot === "minute" && "text-primary")}>
-                        {minute === "" ? "␣" : minute}
+                        {minute === "" ? "？" : minute}
                       </span>
                       <span className="ml-0.5 text-lg font-medium">分</span>
                     </p>
                     <NumberPad
+                      keyboard
                       onDigit={pushDigit}
                       onBackspace={back}
                       onPrimary={commitRead}
                       primaryLabel={slot === "hour" ? "分へ" : "けってい"}
-                      primaryEnabled={
-                        slot === "hour" ? hour !== "" : hour !== "" && minute !== ""
-                      }
+                      primaryEnabled={slot === "hour" ? hour !== "" : hour !== "" && minute !== ""}
                     />
                     {slot === "hour" && hour !== "" && (
                       <button
@@ -332,9 +339,9 @@ export function ClockGame() {
               </>
             )}
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </LessonStage>
+    </>
   );
 }
 
@@ -342,7 +349,11 @@ function StepGuide({ current }: { current: ClockStepKind | null }) {
   return (
     <ol className="flex items-center justify-center gap-1.5 text-xs">
       {CLOCK_STEP_KINDS.map((kind, i) => (
-        <li key={kind} className="flex items-center gap-1.5">
+        <li
+          key={kind}
+          aria-current={kind === current ? "step" : undefined}
+          className="flex items-center gap-1.5"
+        >
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-bold transition-colors",
@@ -383,8 +394,8 @@ function Result({
   const tip = worst ? clockAdviceFor(worst) : null;
 
   return (
-    <Card className="mx-auto max-w-lg border-primary/30">
-      <CardContent className="py-12 text-center">
+    <Card className={ui.result} role="status">
+      <CardContent className={layout.summary}>
         <p className="mb-2 text-sm font-medium text-muted-foreground">時こく・時間・けっか</p>
         <p className="mb-1 text-5xl font-bold text-primary">
           {perfect} <span className="text-2xl text-foreground">/ {CLOCK_PROBLEM_COUNT} もん</span>
@@ -415,8 +426,8 @@ function Result({
               これまで {record?.sets} 回 やってみて
             </p>
             <p className="text-sm">
-              <span className="font-bold">{CLOCK_STEP_LABEL[history.kind as ClockStepKind]}</span> で
-              とまることが いちばん 多いよ
+              <span className="font-bold">{CLOCK_STEP_LABEL[history.kind as ClockStepKind]}</span>{" "}
+              で とまることが いちばん 多いよ
             </p>
           </div>
         )}
