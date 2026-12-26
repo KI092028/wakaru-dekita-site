@@ -75,11 +75,14 @@ export const GUESS_WORD: Record<GuessGrade, string> = {
 /** 予想したあとに返す言葉。直角より上か下かだけでも当たっていれば、そこを認める。 */
 export function guessComment(guess: number, actual: number): string {
   const gap = Math.abs(guess - actual);
-  const sameSide = (guess < 90) === (actual < 90);
 
   if (gap === 0) return "ぴったり 当てたね。分度器で たしかめてみよう";
   if (gap <= 10) return `ズレは ${gap}度。かなり 近いよ。分度器で たしかめてみよう`;
-  if (sameSide) {
+  if (actual === 90) return `ズレは ${gap}度。この角は ちょうど 直角（90度）だよ`;
+  if (guess === 90) {
+    return `予想は 直角（90度）だね。この角は 直角より ${gap}度 ${actual < 90 ? "小さい" : "大きい"}よ`;
+  }
+  if ((guess < 90) === (actual < 90)) {
     return `ズレは ${gap}度。でも 直角（90度）より ${actual < 90 ? "小さい" : "大きい"} ことは 当たっているね`;
   }
   return `ズレは ${gap}度。この角は 直角（90度）より ${actual < 90 ? "小さい" : "大きい"} よ。よく見てみよう`;

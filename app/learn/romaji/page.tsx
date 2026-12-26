@@ -7,7 +7,7 @@ import { RomajiGame } from "@/components/romaji/romaji-game";
 export const metadata = pageMetadata("/learn/romaji", {
   title: "ローマ字 | わかる・できる",
   description:
-    "かなを見てローマ字で打つ練習。訓令式（si）もヘボン式（shi）も正解にして、学校でならうのはどちらかを伝えます。46字の表つき。登録不要・完全無料。",
+    "かなを見てローマ字で打つ練習。「し」は shi も si も正解。いろいろな書き方を確かめられます。46字の表つき。登録不要・完全無料。",
 });
 
 export default function RomajiPage() {

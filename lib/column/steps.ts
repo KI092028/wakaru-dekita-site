@@ -1,4 +1,4 @@
-import { borrowedValue, type ColumnPlan } from "./plan";
+import { borrowedValue, type Column, type ColumnPlan } from "./plan";
 
 /**
  * 列のひっ算の1手ごとの問いと、間違えたときに返す言葉。
@@ -111,6 +111,11 @@ export function placeName(index: number, decimal?: DecimalInfo): string {
   return PLACE_NAME[position] ?? `${position + 1}けた目`;
 }
 
+/** 右の位に貸した分を引いた、左から借りる直前の数。 */
+function beforeBorrow(column: Column): number {
+  return column.top - (column.lent ? 1 : 0);
+}
+
 export function columnStepPrompt(plan: ColumnPlan, step: ColumnStep, decimal?: DecimalInfo): string {
   const column = plan.columns[step.index];
 
@@ -119,15 +124,18 @@ export function columnStepPrompt(plan: ColumnPlan, step: ColumnStep, decimal?: D
       return "けたが たりないね。あいている ところに 何を 書く？";
     case "point":
       return "答えの 小数点は どこに 打つ？ すきまを タップ";
-    case "borrow":
-      return `${column.top} から ${column.bottom} は ひけないね。となりの位は いくつに なる？`;
+    case "borrow": {
+      const place = placeName(step.index, decimal);
+      const lent = column.lent ? "右に 1 かしたので、" : "";
+      return `${place}：${lent}${beforeBorrow(column)} から ${column.bottom} は ひけないね。左の位から かりると、左の位は いくつに なる？`;
+    }
     case "write": {
       const place = placeName(step.index, decimal);
       if (plan.op === "+") {
         const parts = [column.top, column.bottom, ...(column.carryIn ? [1] : [])];
         return `${place}：${parts.join(" + ")} は いくつ？`;
       }
-      const top = column.top - (column.lent ? 1 : 0) + (column.borrows ? 10 : 0);
+      const top = beforeBorrow(column) + (column.borrows ? 10 : 0);
       return `${place}：${top} − ${column.bottom} は いくつ？`;
     }
     case "carry": {
@@ -144,14 +152,15 @@ function diagnoseWriteAdd(plan: ColumnPlan, index: number, typed: number): strin
   if (column.carryIn === 1 && typed === (column.top + column.bottom) % 10) {
     return "右の位から くり上がってきた 1 を たしわすれていないかな";
   }
-  if (Math.abs(typed - column.answer) === 1) return "あと 1 だけ ちがうよ";
+  const full = column.top + column.bottom + column.carryIn;
+  if (Math.abs(typed - (typed >= 10 ? full : column.answer)) === 1) return "あと 1 だけ ちがうよ";
   return null;
 }
 
 /** ひき算で最も多い誤り。上下をひっくり返して引く（Brown & Burton の代表的なバグ）。 */
 function diagnoseWriteSub(plan: ColumnPlan, index: number, typed: number): string | null {
   const column = plan.columns[index];
-  const lentTop = column.top - (column.lent ? 1 : 0);
+  const lentTop = beforeBorrow(column);
 
   if (column.borrows && typed === column.bottom - lentTop) {
     return "上から下を ひくよ。ひけないときは となりから 10 を 借りてくるんだったね";
@@ -163,7 +172,8 @@ function diagnoseWriteSub(plan: ColumnPlan, index: number, typed: number): strin
     return "借りてきた 10 を たしてから ひくよ";
   }
   if (typed === 0 && column.answer !== 0) {
-    return "ひけないからといって 0 と 書かなくて だいじょうぶ。となりから 借りよう";
+    const top = lentTop + (column.borrows ? 10 : 0);
+    return `この位は ${top} から ${column.bottom} を ひこう`;
   }
   if (Math.abs(typed - column.answer) === 1) return "あと 1 だけ ちがうよ";
   return null;
@@ -182,8 +192,8 @@ export function diagnoseColumnStep(
       return "あいている位には 0 を 書くよ。12 と 12.0 は 同じ大きさだね";
 
     case "point":
-      if (typed < step.answer) return "もう ひとつ 右だよ。上と下の 小数点と まっすぐ そろえよう";
-      return "もう ひとつ 左だよ。上と下の 小数点と まっすぐ そろえよう";
+      // すきまの番号は、右から左へ大きくなる。
+      return `今の ところより ${typed < step.answer ? "左" : "右"}だよ。上と下の 小数点と まっすぐ そろえよう`;
     case "write":
       return plan.op === "+"
         ? diagnoseWriteAdd(plan, step.index, typed)

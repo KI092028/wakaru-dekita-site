@@ -63,7 +63,7 @@ export function diagnoseLook(plan: RoundPlan, exp: number): string | null {
   }
 
   if (exp > plan.keepExp) {
-    return `そこは 答えに そのまま のこる位だよ。四捨五入するのは ${placeName(plan.lookExp)}`;
+    return `見るのは ${placeName(plan.lookExp)}だよ。5 以上なら ${placeName(plan.keepExp)}に 1 を たすよ`;
   }
 
   return `そこは もっと 下の位。四捨五入するのは ${placeName(plan.lookExp)}（いま タップしたのは ${placeName(exp)}）`;
@@ -92,7 +92,7 @@ export function diagnoseWrite(plan: RoundPlan, typed: number): string | null {
 
   // 切り上げるべきところを切り捨てた（またはその逆）
   if (plan.roundUp && typed === cut) {
-    return `切り上げるので、${placeName(plan.keepExp)}が 1 ふえるよ。${plan.answer}`;
+    return `切り上げるので、${placeName(plan.keepExp)}に 1 を たすよ。${plan.answer}`;
   }
   if (!plan.roundUp && typed === cut + 10 ** plan.keepExp) {
     return `切り捨てるので、${placeName(plan.keepExp)}は そのまま。${plan.answer}`;
@@ -100,7 +100,7 @@ export function diagnoseWrite(plan: RoundPlan, typed: number): string | null {
 
   // 下の位を 0 にしていない
   if (typed % 10 ** plan.keepExp !== 0) {
-    return `${placeName(plan.lookExp)}より 下は ぜんぶ 0 に するよ。${plan.answer}`;
+    return `${placeName(plan.keepExp)}より 下は ぜんぶ 0 に するよ。${plan.answer}`;
   }
 
   return `${plan.answer} だよ。${placeName(plan.lookExp)}を 四捨五入して、それより 下は 0 にする`;

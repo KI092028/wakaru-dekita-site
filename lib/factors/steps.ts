@@ -112,6 +112,7 @@ export function diagnosePick(plan: FactorPlan, tapped: number): string | null {
  */
 export function diagnoseDenominator(plan: FactorPlan, typed: number): string | null {
   if (plan.use?.mode !== "denominator") return null;
+  if (typed === 0) return "分母は 0 に できないよ";
   const want = plan.use.answer;
   if (typed === want) return null;
 

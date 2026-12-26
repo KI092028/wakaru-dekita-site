@@ -131,7 +131,8 @@ export function diagnoseRule(plan: FracDivPlan, id: string): string | null {
 
   const what = c === 1 ? `そのまま ${d}を かける` : `${c}で わって、${d}を かける`;
   if (id === "same") {
-    return `${show(plan.length)} を そのまま かけてしまうと、${d}で わることに なってしまうよ。いま やったのは 「${what}」。式に すると × ${right}`;
+    const picked = c === 1 ? `${d}で わる` : `${c}倍して、${d}で わる`;
+    return `× ${show(plan.length)} は「${picked}」だよ。いま やったのは「${what}」。式に すると × ${right}`;
   }
   return `わり算の ままだと、また 同じ ところで 止まってしまうね。「${what}」は、まとめて × ${right} と 書ける`;
 }

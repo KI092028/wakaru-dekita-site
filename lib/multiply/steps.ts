@@ -1,4 +1,4 @@
-import { diagnoseColumnStep, placeName } from "@/lib/column/steps";
+import { columnWholeValue, diagnoseColumnStep, placeName, type ColumnStep } from "@/lib/column/steps";
 
 import { isOverflowCell, type MultiplyCell, type MultiplyPlan, type Partial } from "./plan";
 
@@ -111,14 +111,20 @@ function cellOf(plan: MultiplyPlan, step: MultiplyStep): { partial: Partial; cel
   return { partial, cell: partial.cells[step.cell] };
 }
 
+/** 部分積を足す手は、通常のたし算と同じ入力・ヒントを使う。 */
+function additionStep(step: MultiplyStep): ColumnStep {
+  return { kind: "write", index: step.cell, input: "number", answer: step.answer };
+}
+
 /**
- * その九九を**まとめて打った値**（7×6 を 42 と打つ）。
+ * 九九や最後のたし算をまとめて打った値（7×6 に 42、8＋2 に 10）。
  *
  * 頭の中では 42 まで出してから 2 を書き 4 を くり上げるので、
  * 42 と打つのは自然な打ち方。誤答にすると、正しく九九を言えた子に
  * 「ざんねん」を返すことになる（列のひっ算と同じ扱い）。
  */
 export function multiplyWholeValue(plan: MultiplyPlan, step: MultiplyStep): number | null {
+  if (step.kind === "add") return columnWholeValue(plan.sumPlan!, additionStep(step));
   if (step.kind !== "product") return null;
   const { cell } = cellOf(plan, step);
   if (isOverflowCell(plan, cell)) return null;
@@ -207,11 +213,7 @@ export function diagnoseMultiplyStep(
       }
       return "ずらしすぎだよ。ひとつだけ 左に ずらそう";
     case "add":
-      return diagnoseColumnStep(
-        plan.sumPlan!,
-        { kind: "write", index: step.cell, input: "number", answer: step.answer },
-        typed
-      );
+      return diagnoseColumnStep(plan.sumPlan!, additionStep(step), typed);
   }
 }
 

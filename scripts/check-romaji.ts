@@ -63,7 +63,7 @@ for (const entry of romajiTable) {
     byRomaji.set(spelling, [...(byRomaji.get(spelling) ?? []), entry.kana]);
   }
 }
-// 学校でならう書き方（main）どうしが重なると、判定が割れる
+// 表の書き方（main）どうしが重なると、判定が割れる
 const mains = new Set<string>();
 for (const entry of romajiTable) {
   if (mains.has(entry.main)) fail(`${entry.main} が2つの字にある`);
@@ -93,7 +93,12 @@ for (const entry of romajiTable) {
   for (const alt of entry.alternates) {
     const result = judge(entry, alt);
     if (result.kind !== "alternate") fail(`${entry.kana} の ${alt} が別の書き方として通らない`);
-    else if (!result.note.includes(entry.main)) fail("学校でならうほうを言っていない");
+    else {
+      for (const label of [entry.main, alt, entry.kana]) {
+        if (!result.note.includes(label)) fail(`別表記の説明に ${label} がない`);
+      }
+      if (result.note.includes("学校")) fail("学校での書き方を断定している");
+    }
   }
   if (judge(entry, entry.main.toUpperCase()).kind !== "correct") fail("大文字が通らない");
   if (!isCorrect(entry, entry.main)) fail("isCorrect がちがう");

@@ -37,8 +37,17 @@ function diagnoseAddSub(a: number, op: "+" | "−", b: number, typed: number): s
   if (op === "−" && typed === a + b) return "しるしを 見てみよう。ここは ひき算だよ";
 
   const gap = Math.abs(typed - answer);
+  // 答えが10ずれていても、実際にその位でくり上がる・下がるとは限らない。
+  if (op === "+" && typed === answer - 10 && a % 10 + b % 10 >= 10) {
+    return "一の位からの くり上がりを わすれていないかな";
+  }
+  // わり算の途中では、百の位から借りる場合もある。
+  if (op === "−" && typed > answer && (gap === 10 || gap === 100) && a % gap < b % gap) {
+    const place = gap === 10 ? "十" : "百";
+    return `${place}の位からの くり下がりを たしかめよう`;
+  }
   if (gap === 10) {
-    return op === "+" ? "くり上がりを わすれていないかな" : "くり下がりを わすれていないかな";
+    return typed > answer ? "こたえより 10 大きいよ" : "こたえより 10 小さいよ";
   }
   if (gap === 1) return "あと 1 だけ ちがうよ。かぞえまちがいかも";
 

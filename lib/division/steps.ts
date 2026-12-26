@@ -138,14 +138,6 @@ function diagnoseWideMultiply(divisor: number, quotient: number, typed: number):
   return null;
 }
 
-/** けたの多いひき算の誤り。くり下がりの取りこぼしは 10・100 のずれとして出る。 */
-function diagnoseWideSubtract(minuend: number, subtrahend: number, typed: number): string | null {
-  const gap = Math.abs(typed - (minuend - subtrahend));
-  if (gap === 10 || gap === 100) return "くり下がりを わすれていないかな";
-  if (gap === 1) return "あと 1 だけ ちがうよ";
-  return null;
-}
-
 /**
  * 打たれた答えから、何を間違えたかを1行で返す。判定できないときは null。
  *
@@ -168,19 +160,19 @@ export function diagnoseStep(plan: DivisionPlan, step: Step, typed: number): str
             typed
           )
         : diagnoseWideMultiply(plan.divisor, rung.quotient, typed);
-    case "subtract":
-      return plan.divisor < 10
-        ? diagnose(
-            {
-              id: "div-subtract",
-              a: rung.dividendPart,
-              op: "−",
-              b: rung.product,
-              answer: rung.remainder,
-            },
-            typed
-          )
-        : diagnoseWideSubtract(rung.dividendPart, rung.product, typed);
+    case "subtract": {
+      const hint = diagnose(
+        {
+          id: "div-subtract",
+          a: rung.dividendPart,
+          op: "−",
+          b: rung.product,
+          answer: rung.remainder,
+        },
+        typed
+      );
+      return hint ?? (typed >= plan.divisor ? `あまりは わる数の ${plan.divisor} より 小さくなるよ` : null);
+    }
     case "bringDown":
       return `下ろすのは つぎの けたの ${plan.digits[step.answer]} だよ`;
   }
@@ -245,7 +237,7 @@ export function adviceFor(
         unit: "times-table",
       };
     case "subtract":
-      return { text: "ひき算で つまずいていたよ。くり下がりを もう少し れんしゅうしよう", unit: "add-sub" };
+      return { text: "ひき算で つまずいていたよ。位を そろえて、右から ひいてみよう", unit: "add-sub" };
     case "bringDown":
       return { text: "おろす ところで まよったみたい。ひく→おろす の 順番を おぼえよう" };
   }

@@ -34,26 +34,14 @@ export function decimalPrompt(plan: DecimalPlan, kind: DecimalStepKind): string 
     : `${expressionOf(plan)} は いくつ？`;
 }
 
-/**
- * 向きを外したとき。
- *
- * **「かけたら大きくなる」という思い込みを、そのまま名前で呼ぶ。**
- * 「ちがいます」だけでは、次も同じところで止まる。
- */
+/** 選んだ向きと、かける数・わる数が 1 より大きいかを確かめる。 */
 export function diagnoseDirection(plan: DecimalPlan, saidBigger: boolean): string | null {
   if (saidBigger === plan.bigger) return null;
 
-  const belief =
-    plan.op === "×"
-      ? "かけたら 大きくなる、と おもったかな。"
-      : "わったら 小さくなる、と おもったかな。";
-
-  const key =
-    plan.op === "×"
-      ? `かける数の ${plan.factor} は 1より ${plan.factor < 1 ? "小さい" : "大きい"}`
-      : `わる数の ${plan.factor} は 1より ${plan.factor < 1 ? "小さい" : "大きい"}`;
-
-  return `${belief}それは かける数・わる数が 1より 大きいときの 話。${key}よ。${meaningOf(plan)}`;
+  const picked = saidBigger ? "大きくなる" : "小さくなる";
+  const number = plan.op === "×" ? "かける数" : "わる数";
+  const side = plan.factor < 1 ? "小さい" : "大きい";
+  return `「${picked}」を えらんだね。${number}の ${plan.factor} は 1より ${side}よ。${meaningOf(plan)}`;
 }
 
 /**
@@ -65,17 +53,26 @@ export function diagnoseCompute(plan: DecimalPlan, typed: number): string | null
   const want = plan.answer;
   if (Math.abs(typed - want) < 1e-9) return null;
 
+  if (typed === 0) {
+    return `答えは 0 より 大きいよ。小数点の 位置も たしかめよう。${expressionOf(plan)} = ${want}`;
+  }
+
   for (const scale of [10, 100]) {
-    if (Math.abs(typed - round1(want * scale)) < 1e-9) {
+    if (Math.abs(typed - want * scale) < 1e-9) {
       return `小数点の いちが ちがうよ。${scale} 倍に なっている。答えは ${want}`;
     }
-    if (Math.abs(typed - round1(want / scale)) < 1e-9) {
+    if (Math.abs(typed * scale - want) < 1e-9) {
       return `小数点の いちが ちがうよ。${scale} 分の1に なっている。答えは ${want}`;
     }
   }
 
+  // 1けたに丸めた値が一致するだけなら、倍率を断定しない。
+  if ([10, 100].some((scale) => typed === round1(want / scale))) {
+    return `小数点の 位置を たしかめよう。${expressionOf(plan)} = ${want} だよ`;
+  }
+
   // かけ算とわり算を取りちがえた形
-  const swapped = round1(plan.op === "×" ? plan.base / plan.factor : plan.base * plan.factor);
+  const swapped = plan.op === "×" ? plan.base / plan.factor : plan.base * plan.factor;
   if (Math.abs(typed - swapped) < 1e-9) {
     return plan.op === "×"
       ? `わってしまっているね。${expressionOf(plan)} = ${want}`

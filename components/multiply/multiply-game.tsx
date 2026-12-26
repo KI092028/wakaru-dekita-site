@@ -127,7 +127,7 @@ export function MultiplyGame() {
 
   function resolve(value: number) {
     if (step === undefined) return;
-    // 42 のように 九九の答えをまとめて打った値も正解にする（→ steps.ts multiplyWholeValue）
+    // 九九も最後のたし算も、その位の数字と計算した値の両方を認める。
     const correct = value === step.answer || value === multiplyWholeValue(plan!, step);
 
     if (phase === "retry") {

@@ -1,20 +1,10 @@
 import { isCorrect, romajiTable, type RomajiEntry } from "./table";
 
 /**
- * 打ったものが正しいか、まちがっていたら何と返すか。
- *
- * ## 「もう1つの書き方」で正解したときも、そう言う
- *
- * shi と打った子に「せいかい」だけを返すと、
- * 学校で si と書いたときに戸惑う。**どちらも正しいこと**と、
- * **学校でならうのはどちらか**を、その場で1行だけそえる。
- */
-
-/**
  * ローマ字から かな を引く表。まちがえて別の字を書いたときに使う。
  * ヘボン式のほうも入れておく（shi と打って「し」を出せるように）。
  *
- * **学校でならう書き方（main）を先に立てる。**
+ * 表に載せる書き方（main）を優先する。
  * 「o」は「お」の書き方であると同時に「を」の別の書き方でもあるので、
  * 後から入れると「o は『を』だね」と言ってしまう。
  * ここでは「お」と答える（「を」を出したいときは wo と打つ）。
@@ -32,6 +22,7 @@ export type RomajiJudge =
   | { kind: "alternate"; note: string }
   | { kind: "wrong"; message: string };
 
+/** 別の書き方で正解したときは、教材の表の書き方も一緒に示す。 */
 export function judge(entry: RomajiEntry, typed: string): RomajiJudge {
   const lower = typed.toLowerCase();
   if (lower === entry.main) return { kind: "correct" };
@@ -39,7 +30,7 @@ export function judge(entry: RomajiEntry, typed: string): RomajiJudge {
   if (entry.alternates.includes(lower)) {
     return {
       kind: "alternate",
-      note: `${lower} も 正しいよ。学校で ならうのは ${entry.main} のほう。どちらも 「${entry.kana}」`,
+      note: `「${entry.kana}」は ${lower} も ${entry.main} も、この れんしゅうでは 正かいだよ`,
     };
   }
 

@@ -69,6 +69,10 @@ export function percentStepPrompt(plan: PercentPlan, kind: PercentStepKind): str
 export function diagnoseBase(plan: PercentPlan, picked: Which): string | null {
   if (picked === "base") return null;
 
+  if (plan.kind === "increase") {
+    const change = plan.targetPercent > 100 ? "ふえる" : "安くなる";
+    return `${plan.givenPercent}% ${change} 前の ${plan.baseLabel}を 100% と みるよ`;
+  }
   const said = plan.kind === "rate" ? "何%" : `${plan.givenPercent}%`;
   return (
     `もとにする量は ${plan.baseLabel}のほう。` +
@@ -124,14 +128,14 @@ export function diagnoseRead(plan: PercentPlan, typed: number): string | null {
     }
   }
 
-  // 「10%増量」を 0.1倍 と読んだ形
+  // 変化した量だけを答えたときは、増量と値引きを分ける。
   if (plan.kind === "increase" && plan.givenPercent !== null) {
-    const asFraction = (plan.baseValue * plan.givenPercent) / 100;
-    if (Math.abs(typed - asFraction) < 1e-6) {
-      return (
-        `それは ふえた ぶんだけの 数だね。聞かれているのは ` +
-        `もとの ${show(plan.baseValue)}${plan.unit} に ふえた ぶんを たした 数だから、${show(plan.answer)}${plan.unit}`
-      );
+    const change = (plan.baseValue * plan.givenPercent) / 100;
+    if (Math.abs(typed - change) < 1e-6) {
+      const up = plan.targetPercent > 100;
+      const amount = `${show(change)}${plan.unit}`;
+      return `${amount} は ${up ? "ふえた" : "安くなった"} ぶんだね。` +
+        `${show(plan.baseValue)}${plan.unit} ${up ? "＋" : "−"} ${amount} ＝ ${show(plan.answer)}${plan.unit} だよ`;
     }
   }
 
@@ -147,7 +151,9 @@ export function stageNote(plan: PercentPlan): string {
     case "amount":
       return "割合が 分かっていて、くらべる量を 求める形";
     case "increase":
-      return "100% より 外を 求める形（ふえる・へる）";
+      return plan.targetPercent > 100
+        ? "ふえたあとの量を 求める形（100% より 大きい）"
+        : "ねびき後の ねだんを 求める形（100% より 小さい）";
   }
 }
 

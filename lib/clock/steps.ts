@@ -50,13 +50,20 @@ export function clockStepPrompt(plan: ClockPlan, kind: ClockStepKind): string {
   }
 }
 
+function shortHand(time: number): string {
+  const hour = hourOf(time);
+  return minuteOf(time) === 0
+    ? `${hour} を さしている`
+    : `${hour} と ${hour === 12 ? 1 : hour + 1} の 間に ある`;
+}
+
 /** 針の合わせちがい。 */
 export function diagnoseSet(plan: ClockPlan, at: number): string {
   const want = onDial(plan.start);
   const got = onDial(at);
 
   if (got % 60 === want % 60) {
-    return `分は 合っているよ。時が ちがうね。${clockText(plan.start)} なので、短い針が ${hourOf(plan.start)} と ${hourOf(plan.start) === 12 ? 1 : hourOf(plan.start) + 1} の 間に 来るよ`;
+    return `分は 合っているよ。時が ちがうね。${clockText(plan.start)} なので、短い針が ${shortHand(plan.start)} ように 合わせよう`;
   }
   return `いまは ${clockText(got)} だね。${clockText(plan.start)} に 合わせよう。長い針が 分、短い針が 時だよ`;
 }
@@ -77,7 +84,7 @@ export function diagnoseAdvance(plan: ClockPlan, moved: number): string {
   const short = Math.abs(want) - Math.abs(moved);
   return short > 0
     ? `いま ${Math.abs(moved)}分 動かしたよ。あと ${short}分`
-    : `いま ${Math.abs(moved)}分 動かしたよ。${Math.abs(want)}分 なので ${-short}分 もどりすぎ`;
+    : `いま ${Math.abs(moved)}分 動かしたよ。${Math.abs(want)}分 なので ${-short}分 ${want > 0 ? "すすみすぎ" : "もどりすぎ"}`;
 }
 
 /**
@@ -94,7 +101,7 @@ export function diagnoseRead(plan: ClockPlan, hour: number, minute: number): str
 
   // 分は合っているが、時をくり上げ忘れた
   if (minute === wantMinute && hour === hourOf(plan.start) && crossesHour(plan)) {
-    return `分は 合っているよ。長い針が 12 を こえたので、時が 1つ すすんで ${wantHour}時 だね。短い針を 見てみよう`;
+    return `分は 合っているよ。長い針が 12 を こえたので、時が 1つ ${plan.delta > 0 ? "すすんで" : "もどって"} ${wantHour}時 だね。短い針を 見てみよう`;
   }
 
   // 60をこえた分をそのまま言った（10時70分 の形）
@@ -104,7 +111,7 @@ export function diagnoseRead(plan: ClockPlan, hour: number, minute: number): str
   }
 
   if (minute === wantMinute) {
-    return `分は 合っているよ。短い針は ${wantHour} と ${wantHour === 12 ? 1 : wantHour + 1} の 間に あるので ${wantHour}時 だね`;
+    return `分は 合っているよ。短い針は ${shortHand(plan.end)}ので ${wantHour}時 だね`;
   }
   if (hour === wantHour) {
     return `時は 合っているよ。長い針を 見ると ${wantMinute}分 だね`;
@@ -117,7 +124,7 @@ export function clockAdviceFor(kind: ClockStepKind): { text: string } | null {
   switch (kind) {
     case "set":
       return {
-        text: "長い針は 1目もりが 5分。12から 5とびで 数えると、いまが 何分か 分かるよ。",
+        text: "長い針は 小さい 1目もりが 1分。数字から つぎの 数字までが 5分。12から 5とびで 数えると、いまが 何分か 分かるよ。",
       };
     case "advance":
       return {
@@ -125,7 +132,7 @@ export function clockAdviceFor(kind: ClockStepKind): { text: string } | null {
       };
     case "read":
       return {
-        text: "長い針が 12 を こえたら、時が 1つ すすむ。分だけでなく 短い針も 見るくせを つけよう。",
+        text: "長い針が 12 を またぐと、時も 1つ すすんだり もどったり するよ。分だけでなく 短い針も 見るくせを つけよう。",
       };
   }
 }
