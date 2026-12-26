@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { GeoGame } from "@/components/geo/geo-game";
 
 export const metadata: Metadata = {
@@ -13,12 +13,7 @@ export default function CapitalsPage() {
   return (
     <main className="flex-1 bg-white py-12">
       <div className="mx-auto max-w-3xl px-6">
-        <Link
-          href="/learn"
-          className="mb-6 -mx-1 inline-block px-1 py-3 text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← たんげんいちらんに戻る
-        </Link>
+        <CatalogBackLink />
         <h1 className="mb-2 text-center text-3xl font-bold">県庁所在地</h1>
         <p className="mb-8 text-center text-muted-foreground">
           町の 名前が 出るので、どこの 県か 地図で さがそう。

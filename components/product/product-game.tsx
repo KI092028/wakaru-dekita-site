@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
 import { FinishActions } from "@/components/learn/finish-actions";
-import { Card, CardContent } from "@/components/ui/card";
-import { PLAYER_LABEL, PLAYER_MARK, ProductBoard } from "@/components/product/product-board";
-import { cn } from "@/lib/utils";
-
+import { LessonFrame, LessonStage } from "@/components/learn/lesson-frame";
+import catalog from "@/components/learn/catalog.module.css";
+import { PLAYER_LABEL, PLAYER_MARK, ProductBoard } from "./product-board";
+import styles from "./product.module.css";
+import type { QuizUnit } from "@/lib/quiz/types";
 import { FACTORS } from "@/lib/product/board";
 import {
   canMove,
@@ -17,36 +17,55 @@ import {
   previewOf,
   productOf,
   type GameState,
+  type Player,
 } from "@/lib/product/game";
 
-/**
- * かけ算じんとり。1台を2人で回す。
- *
- * **勝敗を抜くと何も残らない**ので、点数を被せただけの
- * 「外側の層」にはならない（→ game-elements.md 4）。
- *
- * 記録は取らない。勝ち負けを端末に残しても、次にやることが分かるわけではない。
- * このサイトでは、はじめて localStorage を使わない単元になる。
- */
+function Guide() {
+  return (
+    <>
+      <p>1台を 2人で つかいます。ひとり目は ●、ふたり目は ▲ です。</p>
+      <ol>
+        <li>
+          ひとり目は、こま①と こま②の 数を えらびます。まだ マスは とれません。
+        </li>
+        <li>
+          つぎの人からは、こまを 1つだけ うごかします。下に 小さく
+          出るのが、とれる マスの ばんごうです。
+        </li>
+        <li>
+          2つの 数を かけて、答えの マスを「とる」で もらいます。もう だれかが
+          とった マスは えらべません。
+        </li>
+        <li>たて・よこ・ななめに 4つ ならべたら 勝ち！</li>
+      </ol>
+      <p>
+        とれる マスが なくなったら、マスの 多い人の 勝ち。同じ 数なら
+        引き分けです。
+      </p>
+      <p>じぶんが とった あと、あいては どこを とれるかな？</p>
+    </>
+  );
+}
 
 type Pending = { which: 0 | 1; value: number } | null;
 
-export function ProductGame() {
+export function ProductGame({
+  unit,
+  children,
+}: {
+  unit: QuizUnit;
+  children: ReactNode;
+}) {
   const [state, setState] = useState<GameState>(newGame);
   const [pending, setPending] = useState<Pending>(null);
 
+  const controls = useRef<HTMLDivElement>(null);
   const finished = state.winner !== null || state.draw;
   const counts = countOwned(state);
 
   // 動かしたあとのこま。まだ決めていなければ、いまのまま
-  const shownMarkers: [number | null, number | null] = pending
-    ? ((): [number | null, number | null] => {
-        const next: [number | null, number | null] = [...state.markers];
-        next[pending.which] = pending.value;
-        return next;
-      })()
-    : state.markers;
-
+  const shownMarkers: GameState["markers"] = [...state.markers];
+  if (pending) shownMarkers[pending.which] = pending.value;
   const pendingProduct = pending ? productOf(shownMarkers) : null;
 
   function tap(which: 0 | 1, value: number) {
@@ -64,187 +83,216 @@ export function ProductGame() {
     if (pending === null) return;
     setState(move(state, pending.which, pending.value));
     setPending(null);
+    focusNext();
+  }
+
+  function focusNext() {
+    // 確定ボタンが消えても、次の操作や結果へキーボードで進めるようにする。
+    requestAnimationFrame(() => {
+      controls.current
+        ?.querySelector<HTMLElement>("[data-result], button:enabled")
+        ?.focus({ preventScroll: true });
+    });
   }
 
   function restart() {
     setState(newGame());
     setPending(null);
+    focusNext();
   }
 
+  // 最初に2こまを置いた時点では、まだだれもマスを取っていない。
+  const previous = counts[1] + counts[2] > 0 ? productOf(state.markers) : null;
+  const lastPlayer = state.turn === 1 ? 2 : 1;
+  const active = finished ? state.winner : state.turn;
+  const title = finished
+    ? state.winner
+      ? PLAYER_LABEL[state.winner] + "の 勝ち！"
+      : "引き分け！"
+    : PLAYER_LABEL[state.turn] + "の ばん";
+  const message = finished
+    ? state.winningLine
+      ? "4つ ならんだよ！"
+      : "とれる マスが なくなったよ"
+    : !state.opened
+      ? state.markers[0] !== null
+        ? "こま②を おこう"
+        : state.markers[1] !== null
+          ? "こま①を おこう"
+          : "こまを 2つ おこう"
+      : pending
+        ? "この マスを とる？"
+        : "こまを 1つ うごかそう";
+
   return (
-    <div className="mx-auto max-w-lg space-y-4">
-      <Card>
-        <CardContent className="py-6">
-          <Header state={state} counts={counts} />
-
-          <div className="mb-4">
-            <ProductBoard state={state} pendingProduct={pendingProduct} />
-          </div>
-
-          {finished ? (
-            <div className="text-center">
-              <p className="wd-pop-in mb-2 text-2xl font-bold text-success">
-                {state.draw
-                  ? "引き分け！"
-                  : `${PLAYER_LABEL[state.winner!]}の 勝ち！`}
-              </p>
-              <p className="mb-4 text-sm text-muted-foreground">
-                {state.winningLine !== null
-                  ? "たて・よこ・ななめに 4つ ならびました"
-                  : `もう 取れる マスが ありません。${counts[1]} 対 ${counts[2]}`}
-              </p>
-              <FinishActions onRestart={restart} restartLabel="もういちど" />
-            </div>
-          ) : (
-            <>
-              <p className="mb-3 text-balance text-center text-sm font-medium">
-                {!state.opened
-                  ? `${PLAYER_LABEL[state.turn]}は、こまを 2つとも おこう（まだ 取れないよ）`
-                  : `${PLAYER_LABEL[state.turn]}の ばん。こまを 1つだけ 動かそう`}
-              </p>
-
-              <div className="space-y-3">
-                {([0, 1] as const).map((which) => (
-                  <FactorRow
-                    key={which}
-                    which={which}
-                    label={which === 0 ? "こま①" : "こま②"}
-                    state={state}
-                    pending={pending}
-                    onTap={tap}
-                  />
-                ))}
-              </div>
-
-              {state.opened && (
-                <div className="mt-4 text-center">
-                  <p className="mb-2 text-lg font-bold tabular-nums">
-                    {shownMarkers[0] ?? "?"} × {shownMarkers[1] ?? "?"} ={" "}
-                    <span className={pendingProduct ? "text-primary" : "text-muted-foreground/40"}>
-                      {pendingProduct ?? "?"}
-                    </span>
-                  </p>
-                  <Button size="lg" onClick={commit} disabled={pending === null}>
-                    {pending === null ? "こまを えらぼう" : `${pendingProduct} を とる`}
-                  </Button>
+    <LessonFrame unit={unit} help={<Guide />} onRestart={restart}>
+      <div className={styles.match}>
+        <LessonStage
+          status={
+            <div
+              className={styles.scores}
+              aria-label="とった マス"
+              role="group"
+            >
+              {([1, 2] as const).map((player) => (
+                <div
+                  key={player}
+                  data-player={player}
+                  data-active={active === player || undefined}
+                >
+                  <span>
+                    <Mark player={player} />
+                    {PLAYER_LABEL[player]}
+                  </span>
+                  <span>
+                    <b>{counts[player]}</b> マス
+                  </span>
                 </div>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="py-5 text-sm text-muted-foreground">
-          <p className="mb-2 text-center text-xs font-bold text-foreground">あそびかた</p>
-          <ol className="list-decimal space-y-1 pl-5">
-            <li>はじめの人は、下の こまを 2つとも おく（まだ 取れない）</li>
-            <li>つぎの人から、こまを <strong className="text-foreground">1つだけ</strong> 動かす</li>
-            <li>2つの数の かけ算の 答えの マスを 取る</li>
-            <li>たて・よこ・ななめに <strong className="text-foreground">4つ ならべたら 勝ち</strong></li>
-          </ol>
-          <p className="mt-3">
-            取られた マスには 動かせません。
-            <strong className="text-foreground">
-              自分が 取ったあと、相手が 何を 取れるかも 考えてみよう。
-            </strong>
-          </p>
-          <div className="mt-3 text-center">
-            <Button variant="outline" size="sm" onClick={restart}>
-              はじめから
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function Header({ state, counts }: { state: GameState; counts: Record<1 | 2, number> }) {
-  return (
-    <div className="mb-4 grid grid-cols-2 gap-2">
-      {([1, 2] as const).map((player) => (
-        <div
-          key={player}
-          className={cn(
-            "rounded-xl border-2 px-3 py-2 text-center transition-colors",
-            player === 1 ? "border-primary/40" : "border-secondary/40",
-            state.turn === player &&
-              state.winner === null &&
-              !state.draw &&
-              (player === 1 ? "bg-primary/15" : "bg-secondary/15"),
-            state.winner === player && "ring-2 ring-success"
-          )}
+              ))}
+            </div>
+          }
+          activity={
+            <ProductBoard state={state} pendingProduct={pendingProduct} />
+          }
         >
-          <p
-            className={cn(
-              "text-xs font-bold",
-              player === 1 ? "text-primary" : "text-secondary"
+          <div role="status" aria-atomic="true">
+            <div className={styles.turn} data-player={active}>
+              <span className={styles.avatar} aria-hidden="true">
+                <span className={catalog.art} />
+              </span>
+              <div>
+                <strong>
+                  {active && <Mark player={active} />}
+                  {title}
+                </strong>
+                <p>{message}</p>
+              </div>
+              <img src="/catalog/cloud1.svg" alt="" width="74" height="29" />
+            </div>
+            <div className={styles.equation}>
+              {previous === null ? (
+                <span>
+                  {state.opened
+                    ? "2つの 数を かけて マスを とろう"
+                    : "はじめは おくだけ。まだ とれないよ"}
+                </span>
+              ) : (
+                <>
+                  <span>まえの 式</span>
+                  <b>
+                    {state.markers[0]} × {state.markers[1]} ＝ {previous}
+                  </b>
+                  <span data-player={lastPlayer}>
+                    <Mark player={lastPlayer} />
+                    ＋1
+                    <span className="sr-only">
+                      {PLAYER_LABEL[lastPlayer]}、あわせて {counts[lastPlayer]}{" "}
+                      マス
+                    </span>
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+          <div className={styles.actions} ref={controls}>
+            {finished ? (
+              <div className={styles.result} tabIndex={-1} data-result="">
+                <p>
+                  {state.winningLine
+                    ? "どの 手で 4つ ならんだかな？"
+                    : "とった マスを くらべてみよう"}
+                </p>
+                <FinishActions onRestart={restart} restartLabel="もういちど" />
+              </div>
+            ) : (
+              <>
+                <div className={styles.factors}>
+                  {([0, 1] as const).map((which) => (
+                    <FactorRow
+                      key={which}
+                      which={which}
+                      state={state}
+                      pending={pending}
+                      onTap={tap}
+                    />
+                  ))}
+                </div>
+                {pending ? (
+                  <div className={styles.confirm}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPending(null);
+                        focusNext();
+                      }}
+                    >
+                      えらびなおす
+                    </button>
+                    <button type="button" onClick={commit}>
+                      {shownMarkers[0]} × {shownMarkers[1]} ＝ {pendingProduct}{" "}
+                      を とる
+                    </button>
+                  </div>
+                ) : (
+                  <div className={styles.hint}>
+                    <span aria-hidden="true">●●●●</span> たて・よこ・ななめに
+                    4つ ならべたら 勝ち！
+                  </div>
+                )}
+              </>
             )}
-          >
-            {PLAYER_MARK[player]} {PLAYER_LABEL[player]}
-          </p>
-          <p className="text-lg font-bold tabular-nums">{counts[player]} マス</p>
-        </div>
-      ))}
-    </div>
+          </div>
+        </LessonStage>
+      </div>
+      <div className={styles.notes}>{children}</div>
+    </LessonFrame>
   );
 }
 
-/**
- * こまを乗せる 1〜9 の帯。
- *
- * 押せない数（取れるマスが もう 無い数）は、はじめから 押せなくしておく。
- * 押してから「そこは 取られています」と言うより、
- * **押せないことが 見えている**ほうが早い。
- */
+function Mark({ player }: { player: Player }) {
+  return <span className={styles.mark}>{PLAYER_MARK[player]}</span>;
+}
+
 function FactorRow({
   which,
-  label,
   state,
   pending,
   onTap,
 }: {
   which: 0 | 1;
-  label: string;
   state: GameState;
   pending: Pending;
   onTap: (which: 0 | 1, value: number) => void;
 }) {
   const here = pending?.which === which ? pending.value : state.markers[which];
-  // 動かすのは1つだけ。もう片方をえらんでいる間は、こちらは動かせない
-  const locked = state.opened && pending !== null && pending.which !== which;
+  const locked = pending !== null && pending.which !== which;
+  const label = which === 0 ? "こま①" : "こま②";
 
   return (
-    <div>
-      <p className="mb-1 text-center text-[11px] font-bold text-muted-foreground">
-        {label}
-        {locked && "（この番は 動かせません）"}
-      </p>
-      {/* 9列に並べると1つ33pxしかなく、指で押せない。5列2段にする */}
-      <div className="grid grid-cols-5 gap-1.5">
+    <div className={styles.row} role="group" aria-label={label}>
+      <span aria-hidden="true">{label}</span>
+      <div>
         {FACTORS.map((value) => {
-          const chosen = here === value;
           const preview = state.opened ? previewOf(state, which, value) : null;
-          const disabled = locked || (state.opened && !canMove(state, which, value));
+          const disabled = locked || !canMove(state, which, value);
           return (
             <button
               key={value}
               type="button"
+              aria-pressed={here === value}
+              aria-label={
+                label +
+                "、" +
+                value +
+                (preview && !disabled
+                  ? "、" + preview.product + " を とれる"
+                  : "")
+              }
               disabled={disabled}
               onClick={() => onTap(which, value)}
-              className={cn(
-                "flex min-h-[44px] flex-col items-center justify-center rounded-lg border-2 py-1.5 text-base font-bold tabular-nums transition-colors",
-                chosen
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-input bg-background hover:border-primary",
-                disabled && !chosen && "opacity-35"
-              )}
             >
-              <span>{value}</span>
-              {preview && (
-                <span className="text-[8px] leading-none opacity-70">{preview.product}</span>
-              )}
+              {value}
+              {preview && !disabled && <small>{preview.product}</small>}
             </button>
           );
         })}

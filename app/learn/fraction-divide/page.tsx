@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { FracDivGame } from "@/components/fracdiv/fracdiv-game";
 
 export const metadata: Metadata = {
@@ -13,12 +13,7 @@ export default function FractionDividePage() {
   return (
     <main className="flex-1 bg-white py-12">
       <div className="mx-auto max-w-3xl px-6">
-        <Link
-          href="/learn"
-          className="mb-6 -mx-1 inline-block px-1 py-3 text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← たんげんいちらんに戻る
-        </Link>
+        <CatalogBackLink />
         <h1 className="mb-2 text-center text-3xl font-bold">分数のわり算</h1>
         <p className="mb-8 text-balance text-center text-muted-foreground">
           分けて、集める。ひっくり返す 理由が 見えるよ。

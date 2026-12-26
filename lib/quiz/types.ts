@@ -56,6 +56,8 @@ export type QuizUnit = {
   subject: Subject;
   /** 並べ替えと見出しに使う学年。「1〜2年生」なら 1 */
   grade: number;
+  /** 対象の最終学年。省略時は grade の学年のみ。 */
+  gradeThrough?: number;
   gradeLabel: string;
   kind: UnitKind;
   description: string;

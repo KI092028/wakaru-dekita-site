@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { useCatalogHref } from "./catalog-navigation";
 
 /**
  * 1セット終えたあとの、次にやることのボタン。
@@ -32,6 +33,7 @@ export function FinishActions({
   /** 単元ごとに、あいだに入れたいボタン（都道府県の「ほかの地方を えらぶ」など） */
   children?: ReactNode;
 }) {
+  const href = useCatalogHref();
   return (
     <div className="mx-auto flex w-full max-w-[20rem] flex-col gap-2.5">
       <Button size="lg" onClick={onRestart}>
@@ -39,7 +41,7 @@ export function FinishActions({
       </Button>
       {children}
       <Button asChild size="lg" variant="outline">
-        <Link href="/learn">ほかの たんげんを えらぶ</Link>
+        <Link href={href} prefetch={false}>ほかの たんげんを えらぶ</Link>
       </Button>
     </div>
   );

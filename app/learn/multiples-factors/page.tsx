@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
+import { CatalogBackLink } from "@/components/learn/catalog-navigation";
 import { FactorsGame } from "@/components/factors/factors-game";
 
 export const metadata: Metadata = {
@@ -13,12 +13,7 @@ export default function MultiplesFactorsPage() {
   return (
     <main className="flex-1 bg-white py-12">
       <div className="mx-auto max-w-3xl px-6">
-        <Link
-          href="/learn"
-          className="mb-6 -mx-1 inline-block px-1 py-3 text-sm text-muted-foreground hover:text-foreground"
-        >
-          ← たんげんいちらんに戻る
-        </Link>
+        <CatalogBackLink />
         <h1 className="mb-2 text-center text-3xl font-bold">公倍数・公約数</h1>
         <p className="mb-8 text-balance text-center text-muted-foreground">
           しるしを 重ねて、両方に ついた 数を さがそう。
